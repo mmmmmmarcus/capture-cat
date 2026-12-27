@@ -6,7 +6,17 @@ import UniformTypeIdentifiers
 @MainActor
 final class ScreenshotEditorModel: ObservableObject {
     enum Tool: String, CaseIterable, Identifiable {
-        case rectangle, ellipse, freehand, text
+        case rectangle, ellipse, freehand, text, mosaic, blur, erase, hideText
+
+        var effect: ScreenshotEffect? {
+            switch self {
+            case .mosaic: .mosaic
+            case .blur: .blur
+            case .erase: .erase
+            case .hideText: .hideText
+            default: nil
+            }
+        }
 
         var id: String { rawValue }
         var symbol: String {
@@ -15,6 +25,10 @@ final class ScreenshotEditorModel: ObservableObject {
             case .ellipse: "oval"
             case .freehand: "pencil.line"
             case .text: "textformat"
+            case .mosaic: "square.grid.3x3.fill"
+            case .blur: "drop.halffull"
+            case .erase: "eraser.fill"
+            case .hideText: "text.line.first.and.arrowtriangle.forward"
             }
         }
         var help: String {
@@ -23,6 +37,10 @@ final class ScreenshotEditorModel: ObservableObject {
             case .ellipse: "Oval (O)"
             case .freehand: "Pencil (P)"
             case .text: "Text (T)"
+            case .mosaic: "Pixelate (M)"
+            case .blur: "Blur (B)"
+            case .erase: "Smart Erase (E)"
+            case .hideText: "Hide Text (H) — check for missed text before sharing"
             }
         }
         var shortcut: KeyEquivalent {
@@ -31,6 +49,10 @@ final class ScreenshotEditorModel: ObservableObject {
             case .ellipse: "o"
             case .freehand: "p"
             case .text: "t"
+            case .mosaic: "m"
+            case .blur: "b"
+            case .erase: "e"
+            case .hideText: "h"
             }
         }
     }
@@ -85,6 +107,8 @@ final class ScreenshotEditorModel: ObservableObject {
     @Published private(set) var redoStack: [ScreenshotAnnotation] = []
     @Published private(set) var draft: ScreenshotAnnotation?
     @Published var pendingText: PendingText?
+    @Published var processing = false
+    @Published var effectError: String?
     @Published var isExporting = false
 
     init(capture: ScreenshotCapturePayload) {
@@ -109,6 +133,8 @@ final class ScreenshotEditorModel: ObservableObject {
         let strokeWidth = width.stroke / scale
         let shape: ScreenshotAnnotation.Shape
         switch tool {
+        case .mosaic, .blur, .erase, .hideText:
+            shape = .rectangle(ScreenshotAnnotationGeometry.normalizedRect(from: start, to: current))
         case .rectangle:
             shape = secondary
                 ? .arrow(start: start, end: current)
@@ -137,8 +163,36 @@ final class ScreenshotEditorModel: ObservableObject {
         defer { draft = nil }
         // A twitch of a couple of pixels is a misclick, not a mark.
         guard let draft, hypot(end.x - start.x, end.y - start.y) * scale >= 3 else { return }
+        if let effect = tool.effect {
+            let rect = ScreenshotAnnotationGeometry.normalizedRect(from: start, to: end).integral
+            guard rect.width >= 2, rect.height >= 2 else { return }
+            apply(effect, in: rect)
+            return
+        }
         annotations.append(draft)
         redoStack = []
+    }
+
+    private func apply(_ effect: ScreenshotEffect, in rect: CGRect) {
+        let image = capture.image
+        let marks = annotations
+        processing = true
+        Task {
+            defer { processing = false }
+            do {
+                let patch = try await Task.detached(priority: .userInitiated) {
+                    guard let base = ScreenshotAnnotationRenderer.flatten(image: image, annotations: marks)
+                    else { throw ScreenshotEffect.Failure.processing }
+                    return try effect.patch(in: base, rect: rect)
+                }.value
+                annotations.append(.init(shape: .patch(rect, patch), color: .black, width: 0))
+                redoStack = []
+            } catch ScreenshotEffect.Failure.noText {
+                effectError = "No text detected. Try a larger selection or cover the area manually."
+            } catch {
+                effectError = "Could not process the selection. Try a smaller area."
+            }
+        }
     }
 
     func commitPendingText() {
@@ -190,6 +244,12 @@ struct ScreenshotEditorView: View {
             toolbar
             canvasArea
         }
+        .disabled(model.processing || model.isExporting)
+        .allowsHitTesting(!model.processing && !model.isExporting)
+        .overlay { if model.processing { ProgressView().padding().glassEffect() } }
+        .alert("Selection unchanged", isPresented: Binding(
+            get: { model.effectError != nil }, set: { if !$0 { model.effectError = nil } }
+        )) { Button("OK") {} } message: { Text(model.effectError ?? "") }
         .ignoresSafeArea(edges: .top)
         // Behind-window blending, as Notes uses: a SwiftUI `Material` only blurs what is inside the app, so the desktop would stay opaque behind the window.
         .background(VisualEffectView(material: .hudWindow, blending: .behindWindow))
@@ -201,6 +261,11 @@ struct ScreenshotEditorView: View {
             // The window hides its traffic lights, so this is the only way to close it.
             cancelButton
             Spacer(minLength: Theme.Spacing.md)
+            if model.tool.effect != nil {
+                Text(model.tool.help.components(separatedBy: " (").first ?? "")
+                    .font(.callout)
+                Spacer(minLength: Theme.Spacing.md)
+            }
             HStack(spacing: 0) {
                 Button { model.undo() } label: {
                     Label("Undo", systemImage: "arrow.uturn.backward")
@@ -320,6 +385,8 @@ struct ScreenshotEditorView: View {
             floatingPalette { toolPaletteContent }
             fittedCanvas
             floatingPalette { colorPaletteContent }
+                .opacity(model.tool.effect == nil ? 1 : 0)
+                .allowsHitTesting(model.tool.effect == nil)
         }
         .padding(Theme.Spacing.xl)
     }

@@ -160,7 +160,16 @@ final class ScreenshotManager: ObservableObject {
         }
     }
 
+    @Published var hidesDesktopIcons: Bool {
+        didSet { defaults.set(hidesDesktopIcons, forKey: "screenshot.hidesDesktopIcons") }
+    }
+    @Published var ocrLanguage: String {
+        didSet { defaults.set(ocrLanguage, forKey: "screenshot.ocrLanguage") }
+    }
+
     init(hotKeys: HotKeyCenter, defaults: UserDefaults = .standard, output: NSPasteboard = .general) {
+        hidesDesktopIcons = defaults.bool(forKey: "screenshot.hidesDesktopIcons")
+        ocrLanguage = defaults.string(forKey: "screenshot.ocrLanguage") ?? "auto"
         self.output = output
         self.hotKeys = hotKeys
         self.defaults = defaults
@@ -189,7 +198,7 @@ final class ScreenshotManager: ObservableObject {
 
     func begin(completion: @escaping (ScreenshotCaptureResult) -> Void) {
         cancel(notifying: false)
-        // The preflight caches a `false` for the life of the process, so a grant made while Inspect Shooter
+        // The preflight caches a `false` for the life of the process, so a grant made while Enspector
         // ran would refuse every capture from here on. The window probe is the live second opinion;
         // it can only ever say yes when the preflight is stale, never the reverse.
         let alreadyAllowed =
@@ -225,6 +234,7 @@ final class ScreenshotManager: ObservableObject {
             guard let self else { return }
             do {
                 guard displays.count == screens.count else { throw ScreenshotCaptureFailure.displayUnavailable }
+                let hideIcons = hidesDesktopIcons
                 let snapshots = try await withThrowingTaskGroup(of: (CGDirectDisplayID, ScreenshotSnapshot).self) { group in
                     for (id, rect, pointSize, pixels) in displays {
                         group.addTask {
@@ -235,7 +245,22 @@ final class ScreenshotManager: ObservableObject {
                             configuration.dynamicRange = .sdr
                             // The rect API drops window framing unless told otherwise, which would flatten every shadow out of the frozen desktop.
                             configuration.ignoreShadows = false
-                            let output = try await SCScreenshotManager.captureScreenshot(rect: rect, configuration: configuration)
+                            let output: SCScreenshotOutput
+                            if hideIcons {
+                                let content = try await SCShareableContent.excludingDesktopWindows(
+                                    false, onScreenWindowsOnly: true)
+                                guard let display = content.displays.first(where: { $0.displayID == id })
+                                else { throw ScreenshotCaptureFailure.displayUnavailable }
+                                let icons = content.windows.filter {
+                                    $0.owningApplication?.bundleIdentifier == "com.apple.finder"
+                                        && $0.windowLayer == CGWindowLevelForKey(.desktopIconWindow)
+                                }
+                                let filter = SCContentFilter(display: display, excludingWindows: icons)
+                                output = try await SCScreenshotManager.captureScreenshot(
+                                    contentFilter: filter, configuration: configuration)
+                            } else {
+                                output = try await SCScreenshotManager.captureScreenshot(rect: rect, configuration: configuration)
+                            }
                             try Task.checkCancellation()
                             guard let image = output.sdrImage else { throw ScreenshotCaptureFailure.displayUnavailable }
                             return (id, ScreenshotSnapshot(image: image, pointSize: pointSize))
@@ -266,10 +291,25 @@ final class ScreenshotManager: ObservableObject {
         BackgroundCursor.setAllowed(true)
         panels = screens.map(makePanel)
 
+        // Ignore the Option already held by the default launch shortcut.
+        var optionDown = CGEventSource.flagsState(.combinedSessionState).contains(.maskAlternate)
+        pointerCapture.onOption = { [weak self] down, point in
+            guard let self, down != optionDown else { return }
+            optionDown = down
+            guard mode == .screenshot, dragPanel == nil else { return }
+            // Keep the chosen container as the anchor, but allow hit testing its children.
+            if down { hover.chosen = nil }
+            for panel in panels {
+                panel.measure(from: down && NSMouseInRect(point, panel.frame, false) ? point : nil)
+            }
+        }
         pointerCapture.onPointer = { [weak self] type, point in
             guard let self else { return }
             let hovered = panels.first { NSMouseInRect(point, $0.frame, false) }
-            if type == .leftMouseDown { dragPanel = hovered }
+            if type == .leftMouseDown {
+                for panel in panels { panel.measure(from: nil) }
+                dragPanel = hovered
+            }
             (dragPanel ?? hovered)?.handlePointer(type, at: point)
             if type == .leftMouseUp { dragPanel = nil }
             if type == .mouseMoved { updateHover(at: point) }
@@ -282,7 +322,7 @@ final class ScreenshotManager: ObservableObject {
             self?.cancel()
         }
         guard pointerCapture.start() else {
-            AppLog.error("screenshot", "Cannot intercept selection clicks. Enable Inspect Shooter in Privacy & Security > Accessibility.")
+            AppLog.error("screenshot", "Cannot intercept selection clicks. Enable Enspector in Privacy & Security > Accessibility.")
             dismissPanels()
             _ = Permissions.ensureAccessibility()
             finish(.accessibilityRequired)
@@ -371,7 +411,7 @@ final class ScreenshotManager: ObservableObject {
     /// Return always opens the newest thumbnail — but only for the moment right after the capture.
     /// Carbon consumes Return system-wide while the key is held, so a thumbnail left up while the
     /// user goes back to typing would eat the Return that sends their message. The claim therefore
-    /// ends at the first of: a click anywhere outside Inspect Shooter, the row emptying, or the grace
+    /// ends at the first of: a click anywhere outside Enspector, the row emptying, or the grace
     /// window below, whichever the thumbnail's own countdown happens to be.
     private static let previewReturnGrace: Duration = .seconds(5)
 
@@ -396,7 +436,7 @@ final class ScreenshotManager: ObservableObject {
         }
     }
 
-    /// A click anywhere outside Inspect Shooter means the user is working again, so Return goes back to
+    /// A click anywhere outside Enspector means the user is working again, so Return goes back to
     /// them. The monitor reads nothing off the event — not its location, not its window — and is
     /// torn down the moment it fires.
     private func observeReturnHandback() {
@@ -476,7 +516,10 @@ final class ScreenshotManager: ObservableObject {
 
     private func applyMode() {
         AppLog.info("screenshot", "Capture mode is now \(mode).")
-        for panel in panels { panel.apply(mode: mode) }
+        for panel in panels {
+            panel.measure(from: nil)
+            panel.apply(mode: mode)
+        }
         hover.candidates = []
         updateHover(at: NSEvent.mouseLocation)
     }
@@ -496,7 +539,7 @@ final class ScreenshotManager: ObservableObject {
         guard let window = ScreenshotWindowPicker.target(
             at: point, in: hover.windows, excluding: captureChromeWindowIDs())
         else { return clearHover() }
-        // Over Inspect Shooter's own windows (Settings, Notes…) only the window is offered; see inspectsAccessibility.
+        // Over Enspector's own windows (Settings, Notes…) only the window is offered; see inspectsAccessibility.
         guard ScreenshotElementPicker.inspectsAccessibility(ofOwner: window.ownerPID, selfPID: getpid()) else {
             return applyHover(chain: [], point: point, window: window, appKitPoint: appKitPoint)
         }
@@ -586,7 +629,7 @@ final class ScreenshotManager: ObservableObject {
     }
 
     /// The windows a capture must never target: the selection overlays it is being driven from, and
-    /// the thumbnails and pins earlier captures left on screen. Inspect Shooter's other windows — Notes
+    /// the thumbnails and pins earlier captures left on screen. Enspector's other windows — Notes
     /// above all — are ordinary windows the user is entitled to shoot.
     private func captureChromeWindowIDs() -> Set<CGWindowID> {
         var ids = Set(panels.map { CGWindowID($0.windowNumber) })
@@ -640,7 +683,7 @@ final class ScreenshotManager: ObservableObject {
             do {
                 let image = try await Self.snapshotImage(snapshot, in: rect, scale: .retina)
                 let startedAt = ProcessInfo.processInfo.systemUptime
-                let text = try await ScreenshotTextRecognizer.text(in: image)
+                let text = try await ScreenshotTextRecognizer.text(in: image, preference: ocrLanguage)
                 let elapsed = Int((ProcessInfo.processInfo.systemUptime - startedAt) * 1000)
                 let engine = ScreenshotTextRecognizer.usesLiveText ? "Live Text" : "Vision"
                 AppLog.info("screenshot", "Text recognition took \(elapsed) ms with \(engine).")

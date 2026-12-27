@@ -82,6 +82,20 @@ struct ScreenshotOCRTests {
         check(wide.ms < 3_000, "a warm full-width read stays interactive")
         check(accuracy(of: wide.text) >= 0.97, "a full-width capture reads as accurately as a narrow one")
 
+        for (language, sample) in [("ja-JP", "日本語の文章です"), ("ko-KR", "안녕하세요"), ("fr-FR", "Bonjour Paris")] {
+            let input = render(lines: [sample], pointSize: 24, width: 400)
+            let result = try? await ScreenshotTextRecognizer.text(in: input, preference: language)
+            check(result?.contains(sample) == true, "recognizes \(language) with language preference")
+            let auto = await timed(input)
+            check(auto.text.contains(sample), "recognizes \(language) automatically")
+        }
+        let secret = render(lines: ["PRIVATE INFORMATION"], pointSize: 24, width: 420)
+        let hidden = try? ScreenshotEffect.hideText.patch(in: secret,
+            rect: CGRect(x: 0, y: 0, width: secret.width, height: secret.height))
+        if let hidden {
+            let after = await timed(hidden)
+            check(!after.text.contains("PRIVATE"), "redacted text is absent from OCR")
+        } else { check(false, "detects text to hide") }
         let blank = await timed(render(lines: [], pointSize: 13, width: 300))
         check(blank.text.isEmpty, "a capture with no text recognizes to an empty string")
 

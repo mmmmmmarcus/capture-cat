@@ -6,6 +6,7 @@ import Foundation
 /// live canvas and the flattened export share every coordinate.
 struct ScreenshotAnnotation: Equatable, Sendable {
     enum Shape: Equatable, Sendable {
+        case patch(CGRect, CGImage)
         case arrow(start: CGPoint, end: CGPoint)
         case rectangle(CGRect)
         case ellipse(CGRect)
@@ -84,6 +85,11 @@ enum ScreenshotAnnotationRenderer {
             context.setLineCap(.round)
             context.setLineJoin(.round)
             switch annotation.shape {
+            case .patch(let rect, let image):
+                context.translateBy(x: rect.minX, y: rect.maxY)
+                context.scaleBy(x: 1, y: -1)
+                context.setBlendMode(.copy)
+                context.draw(image, in: CGRect(origin: .zero, size: rect.size))
             case .arrow(let start, let end):
                 let head = ScreenshotAnnotationGeometry.arrowHead(
                     from: start, to: end, width: annotation.width)

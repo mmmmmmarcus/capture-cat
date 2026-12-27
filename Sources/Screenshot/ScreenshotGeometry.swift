@@ -111,3 +111,39 @@ enum ScreenshotCaptureScale: String, CaseIterable, Identifiable, Sendable {
             max(Int((size.height * scale).rounded()), 1))
     }
 }
+
+struct ScreenshotMeasure {
+    let start: CGPoint
+    let end: CGPoint
+    var length: CGFloat { abs(end.x - start.x) + abs(end.y - start.y) }
+
+    static func guides(_ a: CGRect, _ b: CGRect) -> [Self] {
+        var result: [Self] = []
+        func axis(_ low: CGFloat, _ high: CGFloat, _ otherLow: CGFloat, _ otherHigh: CGFloat,
+                  at cross: CGFloat, vertical: Bool) {
+            func add(_ from: CGFloat, _ to: CGFloat) {
+                guard abs(from - to) >= 0.5 else { return }
+                func point(_ value: CGFloat) -> CGPoint {
+                    vertical ? CGPoint(x: cross, y: value) : CGPoint(x: value, y: cross)
+                }
+                result.append(Self(start: point(from), end: point(to)))
+            }
+            if high <= otherLow { add(high, otherLow) }
+            else if otherHigh <= low { add(otherHigh, low) }
+            else if a.contains(b) || b.contains(a) {
+                add(low, otherLow)
+                add(high, otherHigh)
+            } else if a.intersects(b) {
+                add(low, otherLow)
+            }
+        }
+        func middle(_ low: CGFloat, _ high: CGFloat, _ fallback: CGFloat) -> CGFloat {
+            low <= high ? (low + high) / 2 : fallback
+        }
+        axis(a.minX, a.maxX, b.minX, b.maxX,
+             at: middle(max(a.minY, b.minY), min(a.maxY, b.maxY), a.midY), vertical: false)
+        axis(a.minY, a.maxY, b.minY, b.maxY,
+             at: middle(max(a.minX, b.minX), min(a.maxX, b.maxX), b.midX), vertical: true)
+        return result
+    }
+}

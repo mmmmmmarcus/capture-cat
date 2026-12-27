@@ -1,12 +1,13 @@
-name: InspectShooter
+name: Enspector
 targets:
-  InspectShooter:
+  Enspector:
     type: application
     platform: macOS
     deploymentTarget: "26.0"
     sources: [Sources]
     settings:
-      PRODUCT_NAME: Inspect Shooter
+      PRODUCT_NAME: Enspector
+      ASSETCATALOG_COMPILER_APPICON_NAME: Enspector
       PRODUCT_BUNDLE_IDENTIFIER: com.marcusfei.InspectShooter
       SWIFT_VERSION: "6.0"
       GENERATE_INFOPLIST_FILE: YES

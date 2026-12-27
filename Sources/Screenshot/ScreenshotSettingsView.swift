@@ -19,11 +19,20 @@ struct ScreenshotSettingsView: View {
                     }
                     .labelsHidden()
                 }
-                LabeledContent("Hide Inspect Shooter While Capturing") {
+                LabeledContent("Hide Enspector While Capturing") {
                     Toggle("", isOn: $screenshot.hidesAppWindows)
                         .labelsHidden()
                         .toggleStyle(.switch)
                         .controlSize(.small)
+                }
+                Toggle("Hide Desktop Icons in Captures", isOn: $screenshot.hidesDesktopIcons)
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+                Picker("OCR Language", selection: $screenshot.ocrLanguage) {
+                    Text("Automatic").tag("auto")
+                    ForEach(ScreenshotTextRecognizer.supportedLanguages, id: \.self) { code in
+                        Text(Locale.current.localizedString(forIdentifier: code) ?? code).tag(code)
+                    }
                 }
                 LabeledContent("Thumbnail Duration") {
                     HStack(spacing: Theme.Spacing.sm) {

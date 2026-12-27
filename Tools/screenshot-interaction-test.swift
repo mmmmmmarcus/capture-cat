@@ -31,6 +31,29 @@ struct ScreenshotInteractionTests {
         check(ScreenshotSelectionKey.allCases.map(\.rawValue) == [53, 49, 48], "transient capture keys cover Escape Space and Tab")
         check(Set(ScreenshotSelectionKey.allCases.map(\.id)).count == 3, "each transient key has its own release identity")
 
+        let target = CGRect(x: 12, y: 16, width: 60, height: 40)
+        view.setElementHighlight(target)
+        view.layoutSubtreeIfNeeded()
+        let border = view.layer?.sublayers?.first { $0.borderWidth > 0 }
+        check(border?.frame == target && border?.isHidden == false, "border matches the selected area")
+        check(border?.borderColor == NSColor.systemBlue.cgColor, "selection uses system blue")
+        let pulse = border?.animation(forKey: "pulse") as? CABasicAnimation
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            check(pulse == nil, "Reduce Motion keeps a steady border")
+        } else {
+            check(pulse?.keyPath == "borderWidth" && pulse?.autoreverses == true && pulse?.repeatCount == .infinity,
+                "selection continuously pulses in width")
+        }
+        let moved = target.offsetBy(dx: 4, dy: 8)
+        view.setElementHighlight(moved)
+        view.layoutSubtreeIfNeeded()
+        check(border?.frame == moved && border?.animation(forKey: "pulse") === pulse,
+            "moving the highlight preserves the pulse")
+        view.setElementHighlight(nil)
+        view.layoutSubtreeIfNeeded()
+        check(border?.isHidden == true && border?.animation(forKey: "pulse") == nil,
+            "clearing the highlight stops the pulse")
+
         let start = ScreenshotCaptureMode.screenshot
         check(start.toggling(.ocr) == .ocr && start.toggling(.ocr).toggling(.ocr) == .screenshot,
             "Tab enters OCR and a second Tab returns to screenshot mode")

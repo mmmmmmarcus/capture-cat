@@ -5,6 +5,7 @@ import AppKit
 final class ScreenshotPointerCapture {
     private var tap: CFMachPort?
     private var source: CFRunLoopSource?
+    var onOption: ((Bool, CGPoint) -> Void)?
     var onPointer: ((CGEventType, CGPoint) -> Void)?
     /// Line delta (positive away from the user) and whether it came from a continuous device like a trackpad.
     var onScroll: ((Double, Bool) -> Void)?
@@ -13,7 +14,7 @@ final class ScreenshotPointerCapture {
     func start() -> Bool {
         let types: [CGEventType] = [.leftMouseDown, .leftMouseUp, .leftMouseDragged,
             .rightMouseDown, .rightMouseUp, .rightMouseDragged,
-            .otherMouseDown, .otherMouseUp, .otherMouseDragged, .scrollWheel, .mouseMoved]
+            .otherMouseDown, .otherMouseUp, .otherMouseDragged, .scrollWheel, .mouseMoved, .flagsChanged]
         let mask = types.reduce(CGEventMask(0)) { $0 | (CGEventMask(1) << $1.rawValue) }
         guard let tap = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap,
             options: .defaultTap, eventsOfInterest: mask, callback: { _, type, event, context in
@@ -26,6 +27,10 @@ final class ScreenshotPointerCapture {
                     }
                     let point = CGPoint(x: event.location.x,
                         y: (NSScreen.screens.first?.frame.maxY ?? 0) - event.location.y)
+                    if type == .flagsChanged {
+                        owner.onOption?(event.flags.contains(.maskAlternate), point)
+                        return true
+                    }
                     owner.onPointer?(type, point)
                     // Momentum is the trackpad coasting after the fingers lift; counting it would overshoot the level the user stopped on.
                     if type == .scrollWheel, event.getIntegerValueField(.scrollWheelEventMomentumPhase) == 0 {

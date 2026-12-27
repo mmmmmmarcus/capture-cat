@@ -74,7 +74,7 @@ extension AppCore {
             return
         }
         AppLog.info("screenshot", "Capture request reached AppCore.")
-        // Inspect Shooter's own windows only get out of the way when the user asks for it.
+        // Enspector's own windows only get out of the way when the user asks for it.
         if screenshot.hidesAppWindows {
             editor?.orderOut(nil)
             preferences?.orderOut(nil)

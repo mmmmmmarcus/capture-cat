@@ -1,12 +1,12 @@
 import Foundation
 
 /// Names a capture after the app it was taken from. The name is also the only marker that says a
-/// clipboard entry is a Inspect Shooter screenshot: deriving that from the file name keeps improving the
+/// clipboard entry is an Enspector screenshot: deriving that from the file name keeps improving the
 /// rule a code change rather than a column, a migration and a backfill.
 enum ScreenshotFileName {
-    static let marker = "InspectShooter"
+    static let marker = "Enspector"
 
-    /// `Claude_InspectShooter_2608041812` — app, marker, then `yyMMddHHmm`, which sorts
+    /// `Claude_Enspector_2608041812` — app, marker, then `yyMMddHHmm`, which sorts
     /// chronologically as plain text and stays short enough to read in a Save dialog.
     static func name(
         forApp appName: String?, at date: Date, timeZone: TimeZone = .current
@@ -23,7 +23,7 @@ enum ScreenshotFileName {
     /// Whether a file name was written by this scheme. Matched on the marker alone, so a capture
     /// with no app name, or one renamed around its marker, still reads as a screenshot.
     static func isScreenshot(fileName: String) -> Bool {
-        fileName.contains(marker)
+        fileName.contains(marker) || fileName.contains("InspectShooter")
     }
 
     /// App names carry spaces and the odd separator; a file name should carry neither.

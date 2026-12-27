@@ -27,8 +27,7 @@ enum Theme {
         static let textSecondary = adaptive(dark: .white.opacity(0.60), light: .black.opacity(0.62))
         static let cardFill = adaptive(dark: .white.opacity(0.05), light: .black.opacity(0.035))
         static let cardStroke = adaptive(dark: .white.opacity(0.10), light: .black.opacity(0.10))
-        static let screenshotSelectionBorder = adaptive(
-            dark: Color(white: 0.72), light: Color(white: 0.42))
+        static let screenshotSelectionBorder = Color(nsColor: .systemBlue)
         static let screenshotHitSurface = adaptive(
             dark: .black.opacity(1.0 / 255.0), light: .black.opacity(1.0 / 255.0))
         static let screenshotSelectionOverlay = adaptive(

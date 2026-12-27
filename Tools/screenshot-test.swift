@@ -82,6 +82,30 @@ private func alpha(_ image: CGImage, x: Int, y: Int) -> UInt8 {
 private enum ScreenshotTest {
     @MainActor
     static func main() {
+        let anchor = CGRect(x: 10, y: 20, width: 40, height: 30)
+        func distances(_ target: CGRect) -> [CGFloat] {
+            ScreenshotMeasure.guides(anchor, target).map(\.length)
+        }
+        check(distances(anchor.offsetBy(dx: 56, dy: 0)) == [16], "horizontal element gap")
+        check(distances(anchor.offsetBy(dx: -60, dy: -40)) == [20, 10], "diagonal gaps")
+        check(distances(anchor.insetBy(dx: -8, dy: -6)) == [8, 8, 6, 6], "parent insets")
+        let fixture = CGContext(data: nil, width: 96, height: 96, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        fixture.setFillColor(CGColor(gray: 1, alpha: 1))
+        fixture.fill(CGRect(x: 0, y: 0, width: 96, height: 96))
+        fixture.setFillColor(CGColor(gray: 0, alpha: 1))
+        fixture.fill(CGRect(x: 20, y: 72, width: 4, height: 4))
+        let original = fixture.makeImage()!
+        let region = CGRect(x: 10, y: 10, width: 40, height: 30)
+        for effect in [ScreenshotEffect.erase, .blur, .mosaic] {
+            let patch = try! effect.patch(in: original, rect: region)
+            let result = ScreenshotAnnotationRenderer.flatten(image: original, annotations: [
+                .init(shape: .patch(region, patch), color: .black, width: 0)])!
+            check(pixel(result, x: 21, y: 21).r > 100 && pixel(original, x: 21, y: 21).r == 0,
+                  "\(effect) changes selected pixels at the correct origin")
+        }
+        let edge = try! ScreenshotEffect.erase.patch(in: original, rect: CGRect(x: 0, y: 0, width: 96, height: 40))
+        check(pixel(edge, x: 21, y: 21).r == 255, "erase handles three missing edges")
         let frozen = ScreenshotSnapshot(image: solidImage(width: 200, height: 120), pointSize: CGSize(width: 100, height: 60))
         let retinaCrop = frozen.cropped(to: CGRect(x: 10, y: 5, width: 30, height: 20), scale: .retina)
         check(retinaCrop?.width == 60 && retinaCrop?.height == 40, "frozen Retina region preserves pixel density")
@@ -204,7 +228,7 @@ private enum ScreenshotTest {
         check(
             ScreenshotWindowPicker.target(
                 at: CGPoint(x: 10, y: 10), in: floating, excluding: [])?.id == 6,
-            "a floating utility window — Inspect Shooter's own Notes among them — is capturable")
+            "a floating utility window — Enspector's own Notes among them — is capturable")
 
         let rejected = [
             ScreenshotWindowCandidate(
@@ -317,7 +341,7 @@ private enum ScreenshotTest {
             ScreenshotElementPicker.inspectsAccessibility(ofOwner: 4321, selfPID: 1234)
                 && !ScreenshotElementPicker.inspectsAccessibility(ofOwner: 1234, selfPID: 1234)
                 && !ScreenshotElementPicker.inspectsAccessibility(ofOwner: 0, selfPID: 1234),
-            "hover picking never queries Inspect Shooter's own windows, or a window with no owner, through Accessibility")
+            "hover picking never queries Enspector's own windows, or a window with no owner, through Accessibility")
         check(
             ScreenshotElementPicker.isClick(from: CGPoint(x: 10, y: 10), to: CGPoint(x: 13, y: 7))
                 && !ScreenshotElementPicker.isClick(from: CGPoint(x: 10, y: 10), to: CGPoint(x: 14, y: 10)),
@@ -515,19 +539,19 @@ private enum ScreenshotTest {
         let tokyo = TimeZone(identifier: "Asia/Tokyo")!
         check(
             ScreenshotFileName.name(forApp: "Claude", at: stamp, timeZone: tokyo)
-                == "Claude_InspectShooter_2607260220",
+                == "Claude_Enspector_2607260220",
             "a capture is named after the app it came from")
         check(
             ScreenshotFileName.name(forApp: "Visual Studio Code", at: stamp, timeZone: tokyo)
-                == "VisualStudioCode_InspectShooter_2607260220",
+                == "VisualStudioCode_Enspector_2607260220",
             "spaces and separators are stripped out of the app name")
         check(
             ScreenshotFileName.name(forApp: nil, at: stamp, timeZone: tokyo)
-                == "InspectShooter_2607260220",
+                == "Enspector_2607260220",
             "an unknown app leaves the marker and the stamp")
         check(
             ScreenshotFileName.name(forApp: "  ", at: stamp, timeZone: tokyo)
-                == "InspectShooter_2607260220",
+                == "Enspector_2607260220",
             "an app name with nothing usable in it is dropped")
         check(
             ScreenshotFileName.isScreenshot(
@@ -536,6 +560,9 @@ private enum ScreenshotTest {
         check(
             !ScreenshotFileName.isScreenshot(fileName: "IMG_4021.png"),
             "an ordinary image is not a screenshot")
+
+        check(ScreenshotFileName.isScreenshot(fileName: "Mail_InspectShooter_2607260220.png"),
+            "captures from before the rename are still recognized")
 
         if failures > 0 { exit(1) }
         print("All screenshot tests passed.")
