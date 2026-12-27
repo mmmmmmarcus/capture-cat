@@ -228,7 +228,7 @@ private enum ScreenshotTest {
         check(
             ScreenshotWindowPicker.target(
                 at: CGPoint(x: 10, y: 10), in: floating, excluding: [])?.id == 6,
-            "a floating utility window — Enspector's own Notes among them — is capturable")
+            "a floating utility window — Capture Cat's own Notes among them — is capturable")
 
         let rejected = [
             ScreenshotWindowCandidate(
@@ -341,7 +341,7 @@ private enum ScreenshotTest {
             ScreenshotElementPicker.inspectsAccessibility(ofOwner: 4321, selfPID: 1234)
                 && !ScreenshotElementPicker.inspectsAccessibility(ofOwner: 1234, selfPID: 1234)
                 && !ScreenshotElementPicker.inspectsAccessibility(ofOwner: 0, selfPID: 1234),
-            "hover picking never queries Enspector's own windows, or a window with no owner, through Accessibility")
+            "hover picking never queries Capture Cat's own windows, or a window with no owner, through Accessibility")
         check(
             ScreenshotElementPicker.isClick(from: CGPoint(x: 10, y: 10), to: CGPoint(x: 13, y: 7))
                 && !ScreenshotElementPicker.isClick(from: CGPoint(x: 10, y: 10), to: CGPoint(x: 14, y: 10)),
@@ -539,19 +539,19 @@ private enum ScreenshotTest {
         let tokyo = TimeZone(identifier: "Asia/Tokyo")!
         check(
             ScreenshotFileName.name(forApp: "Claude", at: stamp, timeZone: tokyo)
-                == "Claude_Enspector_2607260220",
+                == "Claude_CaptureCat_2607260220",
             "a capture is named after the app it came from")
         check(
             ScreenshotFileName.name(forApp: "Visual Studio Code", at: stamp, timeZone: tokyo)
-                == "VisualStudioCode_Enspector_2607260220",
+                == "VisualStudioCode_CaptureCat_2607260220",
             "spaces and separators are stripped out of the app name")
         check(
             ScreenshotFileName.name(forApp: nil, at: stamp, timeZone: tokyo)
-                == "Enspector_2607260220",
+                == "CaptureCat_2607260220",
             "an unknown app leaves the marker and the stamp")
         check(
             ScreenshotFileName.name(forApp: "  ", at: stamp, timeZone: tokyo)
-                == "Enspector_2607260220",
+                == "CaptureCat_2607260220",
             "an app name with nothing usable in it is dropped")
         check(
             ScreenshotFileName.isScreenshot(
@@ -561,6 +561,8 @@ private enum ScreenshotTest {
             !ScreenshotFileName.isScreenshot(fileName: "IMG_4021.png"),
             "an ordinary image is not a screenshot")
 
+        check(ScreenshotFileName.isScreenshot(fileName: "Mail_Enspector_2607260220.png"),
+            "Enspector screenshots remain recognizable")
         check(ScreenshotFileName.isScreenshot(fileName: "Mail_InspectShooter_2607260220.png"),
             "captures from before the rename are still recognized")
 

@@ -198,7 +198,7 @@ final class ScreenshotManager: ObservableObject {
 
     func begin(completion: @escaping (ScreenshotCaptureResult) -> Void) {
         cancel(notifying: false)
-        // The preflight caches a `false` for the life of the process, so a grant made while Enspector
+        // The preflight caches a `false` for the life of the process, so a grant made while Capture Cat
         // ran would refuse every capture from here on. The window probe is the live second opinion;
         // it can only ever say yes when the preflight is stale, never the reverse.
         let alreadyAllowed =
@@ -322,7 +322,7 @@ final class ScreenshotManager: ObservableObject {
             self?.cancel()
         }
         guard pointerCapture.start() else {
-            AppLog.error("screenshot", "Cannot intercept selection clicks. Enable Enspector in Privacy & Security > Accessibility.")
+            AppLog.error("screenshot", "Cannot intercept selection clicks. Enable Capture Cat in Privacy & Security > Accessibility.")
             dismissPanels()
             _ = Permissions.ensureAccessibility()
             finish(.accessibilityRequired)
@@ -411,7 +411,7 @@ final class ScreenshotManager: ObservableObject {
     /// Return always opens the newest thumbnail — but only for the moment right after the capture.
     /// Carbon consumes Return system-wide while the key is held, so a thumbnail left up while the
     /// user goes back to typing would eat the Return that sends their message. The claim therefore
-    /// ends at the first of: a click anywhere outside Enspector, the row emptying, or the grace
+    /// ends at the first of: a click anywhere outside Capture Cat, the row emptying, or the grace
     /// window below, whichever the thumbnail's own countdown happens to be.
     private static let previewReturnGrace: Duration = .seconds(5)
 
@@ -436,7 +436,7 @@ final class ScreenshotManager: ObservableObject {
         }
     }
 
-    /// A click anywhere outside Enspector means the user is working again, so Return goes back to
+    /// A click anywhere outside Capture Cat means the user is working again, so Return goes back to
     /// them. The monitor reads nothing off the event — not its location, not its window — and is
     /// torn down the moment it fires.
     private func observeReturnHandback() {
@@ -539,7 +539,7 @@ final class ScreenshotManager: ObservableObject {
         guard let window = ScreenshotWindowPicker.target(
             at: point, in: hover.windows, excluding: captureChromeWindowIDs())
         else { return clearHover() }
-        // Over Enspector's own windows (Settings, Notes…) only the window is offered; see inspectsAccessibility.
+        // Over Capture Cat's own windows (Settings, Notes…) only the window is offered; see inspectsAccessibility.
         guard ScreenshotElementPicker.inspectsAccessibility(ofOwner: window.ownerPID, selfPID: getpid()) else {
             return applyHover(chain: [], point: point, window: window, appKitPoint: appKitPoint)
         }
@@ -629,7 +629,7 @@ final class ScreenshotManager: ObservableObject {
     }
 
     /// The windows a capture must never target: the selection overlays it is being driven from, and
-    /// the thumbnails and pins earlier captures left on screen. Enspector's other windows — Notes
+    /// the thumbnails and pins earlier captures left on screen. Capture Cat's other windows — Notes
     /// above all — are ordinary windows the user is entitled to shoot.
     private func captureChromeWindowIDs() -> Set<CGWindowID> {
         var ids = Set(panels.map { CGWindowID($0.windowNumber) })

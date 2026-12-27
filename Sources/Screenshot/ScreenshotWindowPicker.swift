@@ -15,7 +15,7 @@ struct ScreenshotWindowCandidate: Equatable {
 enum ScreenshotWindowPicker {
     static let minimumSide: CGFloat = 24
     static let minimumAlpha: CGFloat = 0.05
-    /// Normal windows, plus the floating level every utility panel sits at — Enspector's own Notes
+    /// Normal windows, plus the floating level every utility panel sits at — Capture Cat's own Notes
     /// window among them. Higher levels are system furniture (the menu bar, the Dock) and the
     /// capture overlay itself, which nobody means to shoot.
     static let capturableLayers: Set<Int> = [0, 3]

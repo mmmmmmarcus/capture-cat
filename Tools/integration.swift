@@ -5,7 +5,7 @@ import AppKit
 struct Integration {
     static func main() async {
         _ = NSApplication.shared
-        let suite = "Enspector.tests." + UUID().uuidString
+        let suite = "CaptureCat.tests." + UUID().uuidString
         let defaults = UserDefaults(suiteName: suite)!
         let board = NSPasteboard.withUniqueName()
         defer {

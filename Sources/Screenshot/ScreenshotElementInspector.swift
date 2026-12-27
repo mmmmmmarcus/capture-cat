@@ -43,7 +43,7 @@ final class ScreenshotElementInspector: @unchecked Sendable {
     }
 
     private func hitTest(point: CGPoint, pid: pid_t) -> (chain: [ScreenshotElementNode], optedIn: Bool) {
-        // A self-query would run Enspector's own AppKit/SwiftUI accessibility code on this queue; it broke the Settings window.
+        // A self-query would run Capture Cat's own AppKit/SwiftUI accessibility code on this queue; it broke the Settings window.
         guard ScreenshotElementPicker.inspectsAccessibility(ofOwner: pid, selfPID: getpid()), AXIsProcessTrusted()
         else { return ([], false) }
         let (application, optedIn) = application(for: pid)

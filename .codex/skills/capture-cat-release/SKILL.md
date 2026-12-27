@@ -1,18 +1,18 @@
 ---
-name: enspector-release
-description: Build and install Enspector locally or prepare, commit, push, notarize, publish and audit a stable macOS GitHub Release with a signed Sparkle appcast. Use for Enspector release tasks, including 发版 and 更新 Sparkle. Exclude routine screenshot feature development.
+name: capture-cat-release
+description: Build and install Capture Cat locally or prepare, commit, push, notarize, publish and audit a stable macOS GitHub Release with a signed Sparkle appcast. Use for Capture Cat release tasks, including 发版 and 更新 Sparkle. Exclude routine screenshot feature development.
 ---
 
-# Enspector release
+# Capture Cat release
 
-Work from the Enspector repo root. Set `S=.codex/skills/enspector-release/scripts`. Honor explicit limits. An install request ends after local verification. Preparation ends before push or publication. An audit is read-only. A full release includes the release commit, push, tag, GitHub Release, live appcast and download checks.
+Work from the Capture Cat repo root. Set `S=.codex/skills/capture-cat-release/scripts`. Honor explicit limits. An install request ends after local verification. Preparation ends before push or publication. An audit is read-only. A full release includes the release commit, push, tag, GitHub Release, live appcast and download checks.
 
 ## Inspect and prepare
 
 - Inspect git status, staged and unstaged changes, branch, remote names and recent tags. Preserve unrelated work. Check README, LICENSE and the bundled Capso use grant before external distribution. Resolve unclear distribution rights before publishing.
 - For publication, verify origin owner, visibility, write access and intended distribution audience. If absent, connect the user-designated repository or create one only with authorization for that owner and visibility. Never publish private sources by default. Fetch tags, reconcile main without force, inspect existing drafts and releases. Reuse the correct draft when resuming. Never replace published bytes or move a public tag.
 - Check Developer ID team Q9MD524YL5, a working notarytool Keychain profile, GitHub authentication and Sparkle signing key availability before publishing. Never log or commit credentials. Do not use another app's private signing key.
-- For release, compare project.yml with the latest stable tag, appcast and built plist. Use the requested newer numeric version or keep a newer project version, otherwise bump patch. Increase CURRENT_PROJECT_VERSION beyond every shipped build. Preserve com.marcusfei.InspectShooter, macOS 26+, hardened runtime and Enspector.icon. Write concise user-facing bullets from the actual diff in docs/releases/<version>.md. Explain manual installation for users migrating from builds without Sparkle.
+- For release, compare project.yml with the latest stable tag, appcast and built plist. Use the requested newer numeric version or keep a newer project version, otherwise bump patch. Increase CURRENT_PROJECT_VERSION beyond every shipped build. Preserve com.marcusfei.InspectShooter, macOS 26+, hardened runtime and CaptureCat.icon. Write concise user-facing bullets from the actual diff in docs/releases/<version>.md. Explain manual installation for users migrating from builds without Sparkle.
 
 ## First Sparkle release
 
@@ -26,20 +26,20 @@ Run `xcodegen generate`, inspect generated changes, then `bash Tools/test.sh`. C
 
 ```bash
 set -euo pipefail
-S=.codex/skills/enspector-release/scripts
+S=.codex/skills/capture-cat-release/scripts
 DD=$(mktemp -d)
-xcodebuild -project Enspector.xcodeproj -scheme Enspector -configuration Release \
+xcodebuild -project CaptureCat.xcodeproj -scheme CaptureCat -configuration Release \
   -destination 'generic/platform=macOS' -derivedDataPath "$DD" ONLY_ACTIVE_ARCH=NO build
-APP="$DD/Build/Products/Release/Enspector.app"
+APP="$DD/Build/Products/Release/Capture Cat.app"
 bash "$S/check-app.sh" "$APP"
 ```
 
-Compare version and build with project.yml and inspect lipo -archs. For local installation stage with ditto, gracefully quit the installed Enspector, move the old bundle to a unique backup under build/, then replace /Applications/Enspector.app. Restore the backup on failure. Open the exact path, rerun check-app.sh, compare bundle contents and verify the running executable path. Preserve preferences and TCC. Report which manual checks were performed.
+Compare version and build with project.yml and inspect lipo -archs. For local installation stage with ditto, gracefully quit the installed Capture Cat, move the old bundle to a unique backup under build/, then replace /Applications/Capture Cat.app. Restore the backup on failure. Open the exact path, rerun check-app.sh, compare bundle contents and verify the running executable path. Preserve preferences and TCC. Report which manual checks were performed.
 
 ## Sign, package and publish
 
 1. Zip the signed app with ditto -c -k --keepParent. Submit via xcrun notarytool submit with --keychain-profile and --wait. Require Accepted, staple the app and run `bash "$S/check-app.sh" "$APP" --publish`. Check embedded feed and key against the prior trusted build. Verify no unintended project changes.
-2. Stage the stapled app with ditto and an Applications symlink in an empty folder. Use hdiutil create -srcfolder with APFS and UDZO to produce Enspector-<version>.dmg. Sign with the same Developer ID Application identity and timestamp. Notarize, require Accepted, staple and validate the DMG. Mount read-only, repeat app checks, then detach. Record SHA-256. Never change the DMG after signing it for Sparkle.
+2. Stage the stapled app with ditto and an Applications symlink in an empty folder. Use hdiutil create -srcfolder with APFS and UDZO to produce CaptureCat-<version>.dmg. Sign with the same Developer ID Application identity and timestamp. Notarize, require Accepted, staple and validate the DMG. Mount read-only, repeat app checks, then detach. Record SHA-256. Never change the DMG after signing it for Sparkle.
 3. Follow [Sparkle publishing](https://sparkle-project.org/documentation/publishing/). Use generate_appcast with the dedicated key account and --download-url-prefix pointing to the immutable tag download directory. Include the final DMG and corresponding release notes. Keep prior supported items and URLs, validate minimum OS and ensure all referenced notes and deltas are uploaded or inline. Preserve signed-feed requirements when enabled. Validate before upload with the audit command below.
 4. Verify main still fast-forwards, push the release commit and check remote SHA. Create an annotated v<version> tag on that SHA and push that exact tag. If existing, verify the peeled commit. Use gh release create with --verify-tag --draft --notes-file and attach the DMG, appcast.xml and referenced assets. Verify draft notes, asset names and downloaded hashes. For a latest-download feed, publishing switches the feed immediately. Publish the verified draft with gh release edit --draft=false --latest. For separate hosting deploy the feed only after verifying live package URLs.
 5. Fetch the embedded SUFeedURL and the expected release DMG unauthenticated for public distribution with curl -fLsS --proto '=https'. Compare downloaded SHA-256 to the local final file. Run the following against both staged and live artifacts, using the trusted local app and canonical pre-redirect asset URL.

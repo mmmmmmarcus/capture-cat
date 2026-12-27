@@ -1,13 +1,13 @@
-name: Enspector
+name: CaptureCat
 targets:
-  Enspector:
+  CaptureCat:
     type: application
     platform: macOS
     deploymentTarget: "26.0"
     sources: [Sources]
     settings:
-      PRODUCT_NAME: Enspector
-      ASSETCATALOG_COMPILER_APPICON_NAME: Enspector
+      PRODUCT_NAME: "Capture Cat"
+      ASSETCATALOG_COMPILER_APPICON_NAME: CaptureCat
       PRODUCT_BUNDLE_IDENTIFIER: com.marcusfei.InspectShooter
       SWIFT_VERSION: "6.0"
       GENERATE_INFOPLIST_FILE: YES

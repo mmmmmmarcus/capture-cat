@@ -44,12 +44,12 @@ final class AppCore: NSObject, NSApplicationDelegate, ObservableObject {
         }
         let status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item = status
-        status.button?.image = NSImage(systemSymbolName: "camera.viewfinder", accessibilityDescription: "Enspector")
+        status.button?.image = NSImage(systemSymbolName: "camera.viewfinder", accessibilityDescription: "Capture Cat")
         let menu = NSMenu()
         menu.addItem(withTitle: "Capture Screenshot", action: #selector(capture), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Settings…", action: #selector(settings), keyEquivalent: ",").target = self
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Quit Enspector", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(withTitle: "Quit Capture Cat", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         status.menu = menu
         bind(shortcut)
     }
@@ -59,7 +59,7 @@ final class AppCore: NSObject, NSApplicationDelegate, ObservableObject {
         shortcut = value
         conflict = !hotKeys.claims(value)
         UserDefaults.standard.set(try? JSONEncoder().encode(value), forKey: "shortcut")
-        item?.button?.toolTip = conflict ? "Shortcut unavailable — check Settings" : "Enspector " + value.keycaps.joined()
+        item?.button?.toolTip = conflict ? "Shortcut unavailable — check Settings" : "Capture Cat " + value.keycaps.joined()
     }
 
     @objc private func capture() {
@@ -70,7 +70,7 @@ final class AppCore: NSObject, NSApplicationDelegate, ObservableObject {
         if preferences == nil {
             let window = NSWindow(contentViewController: NSHostingController(rootView:
                 ScreenshotSettingsView().frame(width: 460, height: 580)))
-            window.title = "Enspector"
+            window.title = "Capture Cat"
             window.styleMask = [.titled, .closable]
             window.isReleasedWhenClosed = false
             window.center()
