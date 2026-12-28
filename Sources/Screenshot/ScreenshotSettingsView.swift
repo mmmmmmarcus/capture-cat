@@ -19,7 +19,7 @@ struct ScreenshotSettingsView: View {
                     }
                     .labelsHidden()
                 }
-                LabeledContent("Hide Capture Cat While Capturing") {
+                LabeledContent("Hide CaptureCat While Capturing") {
                     Toggle("", isOn: $screenshot.hidesAppWindows)
                         .labelsHidden()
                         .toggleStyle(.switch)

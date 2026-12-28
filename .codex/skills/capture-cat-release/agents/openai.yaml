@@ -1,4 +1,4 @@
 interface:
-  display_name: "Capture Cat Release"
-  short_description: "Build, publish and verify Capture Cat releases"
-  default_prompt: "Use $capture-cat-release to publish and verify the next stable Capture Cat release."
+  display_name: "CaptureCat Release"
+  short_description: "Build, publish and verify CaptureCat releases"
+  default_prompt: "Use $capture-cat-release to publish and verify the next stable CaptureCat release."

@@ -228,7 +228,7 @@ private enum ScreenshotTest {
         check(
             ScreenshotWindowPicker.target(
                 at: CGPoint(x: 10, y: 10), in: floating, excluding: [])?.id == 6,
-            "a floating utility window — Capture Cat's own Notes among them — is capturable")
+            "a floating utility window is capturable")
 
         let rejected = [
             ScreenshotWindowCandidate(
@@ -341,22 +341,33 @@ private enum ScreenshotTest {
             ScreenshotElementPicker.inspectsAccessibility(ofOwner: 4321, selfPID: 1234)
                 && !ScreenshotElementPicker.inspectsAccessibility(ofOwner: 1234, selfPID: 1234)
                 && !ScreenshotElementPicker.inspectsAccessibility(ofOwner: 0, selfPID: 1234),
-            "hover picking never queries Capture Cat's own windows, or a window with no owner, through Accessibility")
+            "hover picking never queries CaptureCat's own windows, or a window with no owner, through Accessibility")
         check(
             ScreenshotElementPicker.isClick(from: CGPoint(x: 10, y: 10), to: CGPoint(x: 13, y: 7))
                 && !ScreenshotElementPicker.isClick(from: CGPoint(x: 10, y: 10), to: CGPoint(x: 14, y: 10)),
             "a press that travels under four points is a click, beyond it a drag")
 
         var wheel = ScreenshotElementScrollStepper()
-        check(wheel.steps(delta: 1, continuous: false) == 1, "one wheel notch is one level")
-        check(wheel.steps(delta: -3, continuous: false) == -3, "wheel acceleration moves several levels")
+        check(wheel.steps(delta: 1, continuous: false, at: 0) == 1, "one wheel notch is one level")
+        check(wheel.steps(delta: 5, continuous: false, at: 0.04) == 0
+            && wheel.steps(delta: 7, continuous: false, at: 0.13) == 1
+            && wheel.steps(delta: 0.2, continuous: false, at: 0.26) == 0,
+            "fast wheel bursts are paced and acceleration never skips or queues levels")
+        check(wheel.steps(delta: -3, continuous: false, at: 0.30) == -1
+            && wheel.steps(delta: 1, continuous: false, at: 0.33) == 1,
+            "reversing the wheel responds immediately")
         var pad = ScreenshotElementScrollStepper()
-        let padSteps = [1.5, 1.5, 1.5, 1.5, 1.5].map { pad.steps(delta: $0, continuous: true) }
-        check(padSteps == [0, 0, 1, 0, 0], "trackpad deltas accumulate to a level every four lines")
-        check(pad.steps(delta: -1.5, continuous: true) == 0 && pad.steps(delta: -3, continuous: true) == -1,
-            "reversing a trackpad swipe discards the leftover budget from the other direction")
+        let padSteps = (0..<5).map { pad.steps(delta: 2, continuous: true, at: Double($0) * 0.02) }
+        check(padSteps == [0, 0, 0, 1, 0], "trackpad motion needs eight lines to advance one level")
+        check(pad.steps(delta: 7, continuous: true, at: 0.20) == 0
+            && pad.steps(delta: -3, continuous: true, at: 0.21) == 0
+            && pad.steps(delta: -5, continuous: true, at: 0.22) == -1,
+            "reversing a trackpad swipe discards partial travel")
+        check(pad.steps(delta: -6, continuous: true, at: 0.40) == 0
+            && pad.steps(delta: -6, continuous: true, at: 0.80) == 0,
+            "partial swipes expire during a pause")
         pad.reset()
-        check(pad.steps(delta: 3.9, continuous: true) == 0, "reset clears the trackpad budget")
+        check(pad.steps(delta: -6, continuous: true, at: 0.81) == 0, "reset clears the trackpad budget")
 
         let source = solidImage(width: 12, height: 12)
         let roundedData = ScreenshotImageProcessor.tiffData(

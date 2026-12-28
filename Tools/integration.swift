@@ -5,6 +5,19 @@ import AppKit
 struct Integration {
     static func main() async {
         _ = NSApplication.shared
+        for visible in [CGRect(x: 0, y: 65, width: 1920, height: 985),
+                        CGRect(x: 1920, y: -442, width: 1080, height: 1890)] {
+            let anchor = ScreenshotPreviewHUD.anchor(in: visible)
+            for (title, symbol) in [("Text Copied", "text.viewfinder"), ("No Text Found", "text.viewfinder"),
+                                    ("Screenshot Failed", "exclamationmark.triangle")] {
+                let panel = Feedback.makePanel(title: title, symbol: symbol, bottomCenter: anchor)
+                let toast = panel.frame.insetBy(dx: Feedback.anchoredPadding, dy: Feedback.anchoredPadding)
+                precondition(abs(toast.midX - visible.midX) <= 0.5)
+                precondition(toast.minY == visible.minY + Theme.Size.hudBottomMargin)
+                precondition(panel.ignoresMouseEvents && !panel.isVisible)
+            }
+        }
+        print("PASS  OCR feedback aligns with the thumbnail baseline on offset displays")
         let suite = "CaptureCat.tests." + UUID().uuidString
         let defaults = UserDefaults(suiteName: suite)!
         let board = NSPasteboard.withUniqueName()

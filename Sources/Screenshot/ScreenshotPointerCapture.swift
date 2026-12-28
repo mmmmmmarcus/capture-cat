@@ -7,8 +7,8 @@ final class ScreenshotPointerCapture {
     private var source: CFRunLoopSource?
     var onOption: ((Bool, CGPoint) -> Void)?
     var onPointer: ((CGEventType, CGPoint) -> Void)?
-    /// Line delta (positive away from the user) and whether it came from a continuous device like a trackpad.
-    var onScroll: ((Double, Bool) -> Void)?
+    /// Physical line delta (positive away from the user) and the event's timing and gesture metadata.
+    var onScroll: ((Double, NSEvent) -> Void)?
     var onUnavailable: (() -> Void)?
 
     func start() -> Bool {
@@ -33,13 +33,11 @@ final class ScreenshotPointerCapture {
                     }
                     owner.onPointer?(type, point)
                     // Momentum is the trackpad coasting after the fingers lift; counting it would overshoot the level the user stopped on.
-                    if type == .scrollWheel, event.getIntegerValueField(.scrollWheelEventMomentumPhase) == 0 {
+                    if type == .scrollWheel, event.getIntegerValueField(.scrollWheelEventMomentumPhase) == 0,
+                       let wheel = NSEvent(cgEvent: event) {
                         // Undo natural scrolling so "away" means the same physical gesture whatever the system setting.
-                        let inverted = NSEvent(cgEvent: event)?.isDirectionInvertedFromDevice ?? false
                         let delta = event.getDoubleValueField(.scrollWheelEventFixedPtDeltaAxis1)
-                        owner.onScroll?(
-                            inverted ? -delta : delta,
-                            event.getIntegerValueField(.scrollWheelEventIsContinuous) != 0)
+                        owner.onScroll?(wheel.isDirectionInvertedFromDevice ? -delta : delta, wheel)
                     }
                     // Moves are swallowed too: the app beneath would reset its own cursor on each one, flickering against the crosshair.
                     return false

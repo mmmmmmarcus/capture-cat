@@ -1,64 +1,87 @@
 <p align="center">
-  <img src="docs/icons/native/Default.png" width="128" height="128" alt="Capture Cat app icon">
+  <img src="docs/icons/native/Default.png" width="128" height="128" alt="CaptureCat app icon">
 </p>
 
-<h1 align="center">Capture Cat</h1>
+<h1 align="center">CaptureCat</h1>
 
 <p align="center">
-  Capture screenshots, measure spacing, and copy text or colors from your screen.<br>
-  A native menu bar app for macOS 26 and later.
+  A macOS menu bar app for screenshots, spacing measurements, text recognition, and color picking.
 </p>
 
-## Take a screenshot
+<p align="center">
+  macOS 26+ · Swift 6 · <a href="LICENSE">MIT License</a>
+</p>
 
-Press **⌥Z** or choose **Capture Screenshot** from the camera menu. A pulsing blue outline shows what a click will capture. Click the highlighted element or drag to select a region.
+## Install
 
-| While selecting | Action |
+Download the DMG from the [latest release](https://github.com/mmmmmmarcus/capture-cat/releases/latest), open it, and drag **CaptureCat** to **Applications**. Quit any earlier copy first. For future updates, choose **Check for Updates…** from the cat menu.
+
+## Take your first screenshot
+
+1. Open **CaptureCat.app**. Look for the cat icon in the menu bar.
+2. Press **⌥Z** or choose **Capture Screenshot** from the cat menu.
+3. Click the element inside the pulsing blue outline, or drag to select a region. CaptureCat copies the image to the clipboard.
+4. Paste with **⌘V**, click the thumbnail to edit, or drag it out to pin the image above other windows.
+
+On first use, allow **Screen & System Audio Recording** and **Accessibility** in **System Settings → Privacy & Security**. CaptureCat uses these permissions to capture the screen, identify elements, and handle clicks during selection. Restart the app if macOS asks.
+
+## While selecting
+
+| Action | How |
 | --- | --- |
-| Space | Switch to window capture. Press again to return. |
-| Tab | Switch to on-device text recognition. Click or drag to copy text. |
-| Right-click | Copy the color under the pointer as a hex value. |
-| Esc | Cancel. |
+| Adjust the selection | Hover over an element and scroll to expand or shrink the highlight one level at a time. Click to capture it. |
+| Capture a window | Press **Space**, then click the window. Click the desktop to capture the display. |
+| Copy text | Press **Tab**, then click a text block or drag across a region. Recognition runs on your Mac. |
+| Copy a color | Right-click a pixel to copy its hex value. This also works in window and text modes. |
+| Inspect spacing | Hover over an element, hold **⌥**, and move to another element on the same display. |
+| Cancel | Press **Esc**. |
 
-On first use, grant **Screen & System Audio Recording** for screen capture and **Accessibility** for element selection and pointer controls. Restart Capture Cat if macOS prompts you to.
+Press **Space** or **Tab** again to leave the corresponding mode.
 
-In **Settings**, you can change the shortcut, choose an OCR language, or hide Finder desktop icons from screenshots. On first launch, Capture Cat imports compatible capture settings and shortcuts from Spotter if available. Changes stay independent afterward.
+As you drag out a region, the cat looks back at the corner where you started. The center of the eye stays on the pointer.
 
-## Measure spacing
+Release the shortcut keys before holding **⌥** to enter **Inspect**. The cat becomes a crosshair. Move from a control to its container to see all four insets in points, or scroll to change the target level. Clicks and drags won’t take a screenshot or copy a color. Release **⌥** to hide the guides, then click or drag to capture.
 
-Press and release **⌥Z**, then hover over the first element. Hold **⌥** and move to another element on the same display. Guides show the gap between elements or the margins inside a container, in points. Scroll to change the target level. Release **⌥** to hide the guides.
+## Edit and save
 
-## Edit or pin a capture
-
-Click the thumbnail or press **Return** to edit. Drag the thumbnail out to pin it above other windows.
+Click a thumbnail or press **Return** while the latest preview is active to open the editor.
 
 | Tool | Shortcut |
 | --- | --- |
 | Rectangle or arrow | **R**, then drag for a rectangle or right-drag for an arrow |
 | Oval, pencil, text | **O**, **P**, **T** |
 | Pixelate or blur | **M**, **B** |
-| Smart Erase | **E** to fill an area using nearby pixels |
-| Hide Text | **H** to cover detected text with black bars |
+| Smart Erase | **E**, then select an area to fill from nearby pixels |
+| Hide Text | **H**, then select an area to cover detected text with black bars |
 
-Press **⌘S** to save or **⌘Return** to copy the edited image.
+Press **⌘S** to save a file or **⌘Return** to copy the edited image.
 
-> **Before sharing**, check that Hide Text caught everything. Capture Cat copies the original image to the system clipboard before editing. It keeps no screenshot history, but clipboard managers may retain the original.
+> **Before sharing**
+> Check that Hide Text covered everything sensitive. CaptureCat copies the original screenshot before you edit it. A clipboard manager may still have that original after you copy the edited image.
+
+## Settings
+
+Choose **Settings…** from the cat menu to change the shortcut, OCR language, or thumbnail duration. You can also hide desktop icons and CaptureCat windows during capture, adjust rounded corners and window shadows, choose Retina or 1× resolution, and save as PNG or JPG.
+
+On first launch, CaptureCat imports compatible screenshot preferences and the shortcut from Spotter if available. The two apps keep separate settings afterward.
 
 ## Build from source
 
-Install Xcode 26 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen). From the repository root, run
+Use Xcode 26 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen). From the repository root, run
 
 ```sh
 xcodegen generate
 open CaptureCat.xcodeproj
 ```
 
-Select the **CaptureCat** scheme, choose your own signing team and identity under **Signing & Capabilities**, then run the app. For persistent signing changes, edit `project.yml` before regenerating the project.
+Select the **CaptureCat** scheme and choose your signing team and identity under **Signing & Capabilities**. Run the app with **⌘R**. To keep signing changes across project regeneration, edit [project.yml](project.yml).
 
-Run `bash Tools/test.sh` for the automated tests. See the [regression checklist](docs/screenshot.md) for multi-display capture, permissions, and other manual checks.
+Run `bash Tools/test.sh` for the four automated suites. The [manual checklist](docs/screenshot.md) covers permissions, multiple displays, pointer handling, and editing.
 
-## License and credits
+## License
 
-Capture Cat’s original code is available under the [MIT License](LICENSE) © 2026 Marcus Fei. The screenshot tools originated in [Spotter](https://github.com/mmmmmmarcus/Spotter/tree/3557baa884660e12ab98f1fec25702f4171fc8e9).
+CaptureCat’s original code is released under the [MIT License](LICENSE) © 2026 Marcus Fei.
 
-The overlay and ScreenCaptureKit architecture include adaptations from [Capso](https://github.com/lzhgus/Capso/tree/81c7ce50023b9b56d5b1ab569f0abd4551fcf2b1) © 2026 lzhgus. Those portions remain under the [Business Source License 1.1 and Additional Use Grant](Sources/Screenshot/Capso-BSL-1.1.txt), which permits non-commercial distribution and restricts use in commercial screen capture services.
+Updates use [Sparkle](https://sparkle-project.org/). Its [license and third-party notices](Sources/Sparkle-LICENSE.txt) are bundled with the app.
+
+The screenshot tools originated in [Spotter](https://github.com/mmmmmmarcus/Spotter/tree/3557baa884660e12ab98f1fec25702f4171fc8e9). Parts of the overlay and ScreenCaptureKit implementation were adapted from [Capso](https://github.com/lzhgus/Capso/tree/81c7ce50023b9b56d5b1ab569f0abd4551fcf2b1) © 2026 lzhgus. Those portions retain their [Business Source License 1.1 and Additional Use Grant](Sources/Screenshot/Capso-BSL-1.1.txt), which restricts use in commercial screen capture services.

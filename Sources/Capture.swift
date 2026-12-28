@@ -74,7 +74,7 @@ extension AppCore {
             return
         }
         AppLog.info("screenshot", "Capture request reached AppCore.")
-        // Capture Cat's own windows only get out of the way when the user asks for it.
+        // CaptureCat's own windows only get out of the way when the user asks for it.
         if screenshot.hidesAppWindows {
             editor?.orderOut(nil)
             preferences?.orderOut(nil)
@@ -85,12 +85,14 @@ extension AppCore {
             switch result {
             case .copied:
                 showScreenshotPreview(from: screenshot.lastCaptureRect)
-            case .textCopied:
-                hud.show(title: "Text Copied", symbol: "text.viewfinder")
+            case .textCopied(let anchor):
+                hud.show(title: "Text Copied", symbol: "text.viewfinder", bottomCenter: anchor)
             case .colorCopied(let hex):
                 hud.show(title: "Copied \(hex)", symbol: "eyedropper")
-            case .noTextFound:
-                hud.show(title: "No Text Found", symbol: "text.viewfinder", isNoOp: true)
+            case .noTextFound(let anchor):
+                hud.show(title: "No Text Found", symbol: "text.viewfinder", isNoOp: true, bottomCenter: anchor)
+            case .textRecognitionFailed(let anchor):
+                hud.show(title: "Screenshot Failed", symbol: "exclamationmark.triangle", isNoOp: true, bottomCenter: anchor)
             case .permissionRequired:
                 hud.show(title: "Allow Screen Recording", symbol: "lock.shield", isNoOp: true)
             case .accessibilityRequired:

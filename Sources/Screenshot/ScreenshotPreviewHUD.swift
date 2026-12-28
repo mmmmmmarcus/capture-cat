@@ -3,13 +3,18 @@ import SwiftUI
 
 /// The post-capture thumbnail: the shot itself in a white frame near the bottom of the screen, with
 /// no text, symbol or button. Clicking it opens the editor; focusing another app dismisses it. Like
-/// `CommandHUD` the panel never becomes key, so Capture Cat never takes focus from the app the capture
+/// `CommandHUD` the panel never becomes key, so CaptureCat never takes focus from the app the capture
 /// came from.
 ///
 /// One instance per capture — captures taken in quick succession sit side by side, and the manager
 /// lays the row out and owns the Return key, which always opens the newest.
 @MainActor
 final class ScreenshotPreviewHUD {
+    /// Bottom center of the visible card, excluding the transparent space around its shadow.
+    static func anchor(in visibleFrame: CGRect) -> CGPoint {
+        CGPoint(x: visibleFrame.midX, y: visibleFrame.minY + Theme.Size.hudBottomMargin)
+    }
+
     /// Outer thumbnail bounds from the design; the capture is aspect-fitted inside the border.
     static let maximumSize = CGSize(width: 124, height: 73)
     static let borderWidth: CGFloat = 4
@@ -269,7 +274,7 @@ struct ScreenshotScrollFlick {
     }
 }
 
-/// Clicks must land while Capture Cat is inactive — the panel never becomes key. Pointer handling lives
+/// Clicks must land while CaptureCat is inactive — the panel never becomes key. Pointer handling lives
 /// here rather than in SwiftUI because one press has to resolve into either a click or a tear-off,
 /// and because SwiftUI has no scroll hook for a view that is not a scroll view.
 private final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {

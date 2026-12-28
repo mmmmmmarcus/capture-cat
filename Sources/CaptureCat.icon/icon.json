@@ -1,104 +1,14 @@
 {
   "fill": {
-    "linear-gradient": [
-      "srgb:0.01500,0.35000,0.93000,1.00000",
-      "srgb:0.00000,0.25600,0.82500,1.00000"
-    ]
+    "solid": "srgb:0.16000,0.18500,0.22000,1.00000"
   },
   "groups": [
     {
-      "name": "Gaze",
+      "name": "Rosetta",
       "layers": [
         {
-          "image-name": "Glints.svg",
-          "name": "Glints",
-          "glass": false,
-          "fill-specializations": [
-            {
-              "value": {
-                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
-              }
-            },
-            {
-              "appearance": "dark",
-              "value": {
-                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
-              }
-            },
-            {
-              "appearance": "tinted",
-              "value": {
-                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
-              }
-            }
-          ]
-        },
-        {
-          "image-name": "Right pupil.svg",
-          "name": "Right pupil",
-          "glass": false
-        },
-        {
-          "image-name": "Left pupil.svg",
-          "name": "Left pupil",
-          "glass": false
-        },
-        {
-          "image-name": "Depth.svg",
-          "name": "Depth",
-          "glass": false
-        }
-      ],
-      "shadow": {
-        "kind": "neutral",
-        "opacity": 0.36
-      },
-      "specular": false,
-      "translucency": {
-        "enabled": false,
-        "value": 0.5
-      }
-    },
-    {
-      "name": "Porcelain",
-      "layers": [
-        {
-          "image-name": "Right eye.svg",
-          "name": "Right eye",
-          "glass": false
-        },
-        {
-          "image-name": "Left eye.svg",
-          "name": "Left eye",
-          "glass": false
-        },
-        {
-          "image-name": "Contact.svg",
-          "name": "Contact",
-          "glass": false
-        }
-      ],
-      "shadow": {
-        "kind": "neutral",
-        "opacity": 0.65
-      },
-      "specular": false,
-      "translucency": {
-        "enabled": false,
-        "value": 0.5
-      }
-    },
-    {
-      "name": "Blue light",
-      "layers": [
-        {
-          "image-name": "Sky.svg",
-          "name": "Sky",
-          "glass": false
-        },
-        {
-          "image-name": "Pool.svg",
-          "name": "Pool",
+          "image-name": "Rosetta.png",
+          "name": "Carved stone",
           "glass": false
         }
       ],

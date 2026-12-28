@@ -42,17 +42,36 @@ struct ScreenshotInteractionTests {
             check(pulse == nil, "Reduce Motion keeps a steady border")
         } else {
             check(pulse?.keyPath == "borderWidth" && pulse?.autoreverses == true && pulse?.repeatCount == .infinity,
-                "selection continuously pulses in width")
+                "the hover highlight continuously pulses in width")
         }
         let moved = target.offsetBy(dx: 4, dy: 8)
         view.setElementHighlight(moved)
         view.layoutSubtreeIfNeeded()
         check(border?.frame == moved && border?.animation(forKey: "pulse") === pulse,
             "moving the highlight preserves the pulse")
+        check(border?.animation(forKey: "resize") == nil, "ordinary pointer motion follows immediately")
+        let container = CGRect(x: 5, y: 5, width: 90, height: 90)
+        panel.showElementHighlight(container.offsetBy(dx: frame.minX, dy: frame.minY), animated: true)
+        view.layoutSubtreeIfNeeded()
+        let resize = border?.animation(forKey: "resize") as? CAAnimationGroup
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            check(resize == nil, "Reduce Motion skips scroll transitions")
+        } else {
+            let paths = resize?.animations?.compactMap { ($0 as? CABasicAnimation)?.keyPath }
+            check(resize?.duration == 0.09 && paths == ["position", "bounds", "cornerRadius"],
+                "scrolling briefly animates both the size and position of the highlight")
+        }
+        check(border?.frame == container && border?.backgroundColor != nil && border?.animation(forKey: "pulse") === pulse,
+            "hover fill moves with the stroke without restarting its pulse")
+        var clicked: CGRect?
+        view.onSelection = { clicked = $0 }
+        view.handlePointer(.leftMouseDown, at: CGPoint(x: 30, y: 30))
+        view.handlePointer(.leftMouseUp, at: CGPoint(x: 30, y: 30))
+        check(clicked == container, "clicking during a transition captures the exact destination")
         view.setElementHighlight(nil)
         view.layoutSubtreeIfNeeded()
-        check(border?.isHidden == true && border?.animation(forKey: "pulse") == nil,
-            "clearing the highlight stops the pulse")
+        check(border?.isHidden == true && border?.animationKeys()?.isEmpty != false,
+            "clearing the highlight stops the pulse and resize")
 
         let start = ScreenshotCaptureMode.screenshot
         check(start.toggling(.ocr) == .ocr && start.toggling(.ocr).toggling(.ocr) == .screenshot,
@@ -61,16 +80,22 @@ struct ScreenshotInteractionTests {
             "Space enters window mode and a second Space returns to screenshot mode")
         check(ScreenshotCaptureMode.window.toggling(.ocr) == .ocr && ScreenshotCaptureMode.ocr.toggling(.window) == .window,
             "Tab and Space switch straight across from each other's mode")
-        check(ScreenshotCaptureMode.allCases == [.screenshot, .ocr, .window], "the colour picker is no longer a mode")
+        let inspect = ScreenshotCaptureMode.inspect
+        check(inspect.picksElements && !inspect.isDragSelection && ScreenshotCursor.cursor(for: inspect) === NSCursor.crosshair,
+            "Inspect uses a crosshair and can inspect elements without selecting a region")
+        check(inspect.toggling(.window) == inspect && inspect.toggling(.ocr) == inspect,
+            "Space and Tab cannot switch out of Inspect while Option is held")
+        let centered = ScreenshotCursor.cursor(for: .screenshot)
         let ocrCursor = ScreenshotCursor.cursor(for: .ocr)
-        check(ocrCursor !== NSCursor.iBeam && ocrCursor !== ScreenshotCursor.camera,
-            "OCR mode uses its own lens-less text camera rather than the I-beam or the plain camera")
-        check(ocrCursor.hotSpot == ScreenshotCursor.camera.hotSpot && ocrCursor.image.size == ScreenshotCursor.camera.image.size,
-            "the text camera keeps the camera's size and hotspot, so switching to OCR never shifts the click point")
-        check(ScreenshotCursor.cursor(for: .screenshot) === ScreenshotCursor.camera
-            && ScreenshotCursor.cursor(for: .window) === ScreenshotCursor.camera
-            && ScreenshotCursor.camera !== NSCursor.crosshair,
-            "screenshot and window modes use the system screenshot camera loaded from HIServices")
+        let cats = ScreenshotCursor.Gaze.allCases.map { ScreenshotCursor.cursor(for: .screenshot, gaze: $0) }
+        check(Set(cats.map(ObjectIdentifier.init)).count == 9 && cats.allSatisfy {
+            $0.hotSpot == CGPoint(x: 17, y: 14) && $0.image.size == CGSize(width: 34, height: 31)
+        }, "nine cached cat cursors share the original click point and canvas")
+        check(ocrCursor !== centered && ocrCursor.hotSpot == centered.hotSpot && ocrCursor.image.size == centered.image.size,
+            "OCR keeps its own text glyph without shifting the click point")
+        check(ScreenshotCursor.cursor(for: .window, gaze: .left) === centered
+            && ScreenshotCursor.cursor(for: .ocr, gaze: .right) === ocrCursor,
+            "window and OCR cursors do not track a region drag")
 
         var selections = 0
         var cancellations = 0
@@ -106,19 +131,48 @@ struct ScreenshotInteractionTests {
 
         // Hover element picking: the highlight arrives in AppKit global space and a click takes it.
         let local = { (x: CGFloat, y: CGFloat) in CGPoint(x: frame.minX + x, y: frame.minY + y) }
+        panel.handlePointer(.leftMouseDown, at: local(50, 50))
+        let directions: [(CGFloat, CGFloat, ScreenshotCursor.Gaze)] = [
+            (53, 47, .center), (90, 50, .left), (90, 90, .downLeft), (50, 90, .down),
+            (10, 90, .downRight), (10, 50, .right), (10, 10, .upRight), (50, 10, .up),
+            (90, 10, .upLeft), (150, 80, .left), (50, 50, .center),
+        ]
+        for (x, y, expected) in directions {
+            panel.handlePointer(.leftMouseDragged, at: local(x, y))
+            check(view.cursor === ScreenshotCursor.cursor(for: .screenshot, gaze: expected),
+                "drag to (\(x), \(y)) looks \(expected) toward the fixed origin")
+        }
+        panel.handlePointer(.leftMouseDragged, at: local(80, 90))
+        panel.handlePointer(.leftMouseUp, at: local(80, 90))
+        check(view.cursor === centered && selectedRect == CGRect(x: 50, y: 50, width: 30, height: 40),
+            "mouse-up centers the pupil and preserves the exact selection bounds")
         selectedRect = .zero
         cancellations = 0
         panel.showElementHighlight(CGRect(x: frame.minX + 20, y: frame.minY + 30, width: 40, height: 25))
         panel.handlePointer(.leftMouseDown, at: local(25, 35))
         panel.handlePointer(.leftMouseDragged, at: local(27, 33))
+        view.layoutSubtreeIfNeeded()
+        check((border?.animation(forKey: "pulse") != nil) == (pulse != nil),
+            "small movements within click tolerance preserve the hover animation setting")
         panel.handlePointer(.leftMouseUp, at: local(27, 33))
         check(selectedRect == CGRect(x: 20, y: 30, width: 40, height: 25) && cancellations == 0,
             "a click with a little jitter captures the highlighted element, converted to display-local space")
 
         selectedRect = .zero
         panel.showElementHighlight(CGRect(x: frame.minX + 20, y: frame.minY + 30, width: 40, height: 25))
+        view.layoutSubtreeIfNeeded()
+        view.setElementHighlight(container, animated: true)
+        view.layoutSubtreeIfNeeded()
         panel.handlePointer(.leftMouseDown, at: local(10, 10))
+        panel.handlePointer(.leftMouseDragged, at: local(30, 40))
+        view.layoutSubtreeIfNeeded()
+        check(border?.isHidden == false && border?.borderWidth == 2 && border?.animationKeys()?.isEmpty != false,
+            "starting a drag interrupts a scroll transition and restores the steady 2-point stroke")
         panel.handlePointer(.leftMouseDragged, at: local(50, 60))
+        view.layoutSubtreeIfNeeded()
+        check(border?.frame == CGRect(x: 10, y: 10, width: 40, height: 50)
+            && border?.borderWidth == 2 && border?.animation(forKey: "pulse") == nil,
+            "resizing the dragged region keeps the border steady")
         check(panel.isDragging, "travelling past the click tolerance turns the press into a drag")
         panel.showElementHighlight(CGRect(x: frame.minX, y: frame.minY, width: 90, height: 90))
         panel.handlePointer(.leftMouseUp, at: local(50, 60))
@@ -171,6 +225,50 @@ struct ScreenshotInteractionTests {
         panel.handlePointer(.leftMouseDown, at: local(30, 20))
         panel.handlePointer(.leftMouseUp, at: local(30, 20))
         check(selectedRect == .zero && cancellations == 1, "leaving window mode does not resurrect its stale window box")
+
+        cancellations = 0
+        windows = 0
+        picked = []
+        view.setElementHighlight(target)
+        panel.apply(mode: .inspect, measureFrom: local(25, 35))
+        panel.handlePointer(.leftMouseDown, at: local(25, 35))
+        panel.handlePointer(.leftMouseUp, at: local(25, 35))
+        panel.handlePointer(.rightMouseDown, at: local(25, 35))
+        panel.handlePointer(.rightMouseUp, at: local(25, 35))
+        check(selectedRect == .zero && cancellations == 0 && windows == 0 && picked.isEmpty,
+            "Inspect clicks neither capture, pick a color nor dismiss the overlay")
+        panel.handlePointer(.leftMouseDown, at: local(25, 35))
+        panel.handlePointer(.leftMouseDragged, at: local(52, 56))
+        view.setElementHighlight(moved)
+        view.layoutSubtreeIfNeeded()
+        check(!panel.isDragging && border?.frame == moved && border?.isHidden == false,
+            "Inspect follows the new hover target even while dragging")
+        panel.apply(mode: .screenshot)
+        panel.handlePointer(.leftMouseUp, at: local(52, 56))
+        check(selectedRect == .zero && cancellations == 0,
+            "releasing Option before the mouse does not complete a capture")
+        panel.handlePointer(.leftMouseDown, at: local(52, 56))
+        panel.handlePointer(.leftMouseUp, at: local(52, 56))
+        check(selectedRect == moved, "the first new click after Inspect captures the current target")
+
+        selectedRect = .zero
+        panel.handlePointer(.leftMouseDown, at: local(10, 10))
+        panel.handlePointer(.leftMouseDragged, at: local(45, 45))
+        panel.apply(mode: .inspect, measureFrom: local(45, 45))
+        check(!panel.isDragging && view.cursor === NSCursor.crosshair, "Inspect replaces the directional cursor mid-drag")
+        view.setElementHighlight(target)
+        view.layoutSubtreeIfNeeded()
+        check(border?.frame == target && (border?.animation(forKey: "pulse") != nil) == (pulse != nil),
+            "Inspect restores the hover animation setting after interrupting a drag")
+        panel.apply(mode: .screenshot)
+        check(view.cursor === centered, "leaving Inspect never restores a stale gaze")
+        panel.handlePointer(.leftMouseUp, at: local(55, 55))
+        panel.apply(mode: .inspect)
+        panel.handlePointer(.leftMouseDown, at: local(10, 10))
+        panel.handlePointer(.leftMouseDragged, at: local(35, 50))
+        panel.handlePointer(.leftMouseUp, at: local(35, 50))
+        check(selectedRect == .zero && cancellations == 0,
+            "no stale drag or capture on a display without the Inspect anchor")
         panel.deactivate()
         check(!panel.isVisible && NSApp.keyWindow === previousKey, "dismissal leaves keyboard focus unchanged")
         print(failures == 0 ? "All screenshot interaction checks passed" : "\(failures) failures")

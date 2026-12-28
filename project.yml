@@ -1,19 +1,38 @@
 name: CaptureCat
+packages:
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    exactVersion: 2.11.1
 targets:
   CaptureCat:
     type: application
     platform: macOS
     deploymentTarget: "26.0"
-    sources: [Sources]
+    sources:
+      - Sources
+      - path: LICENSE
+        buildPhase: resources
+    dependencies:
+      - package: Sparkle
+    info:
+      path: Config/Info.plist
+      properties:
+        CFBundleDisplayName: "$(PRODUCT_NAME)"
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        LSUIElement: true
+        SUFeedURL: https://github.com/mmmmmmarcus/capture-cat/releases/latest/download/appcast.xml
+        SUPublicEDKey: "clmDzaljEdR4ACRN2SveabCiBIB7JwU0gkRUny+cxNs="
+        SUVerifyUpdateBeforeExtraction: true
+        SURequireSignedFeed: true
+        SURequireFeedBundleIdentifier: true
     settings:
-      PRODUCT_NAME: "Capture Cat"
+      PRODUCT_NAME: CaptureCat
       ASSETCATALOG_COMPILER_APPICON_NAME: CaptureCat
       PRODUCT_BUNDLE_IDENTIFIER: com.marcusfei.InspectShooter
       SWIFT_VERSION: "6.0"
-      GENERATE_INFOPLIST_FILE: YES
-      INFOPLIST_KEY_LSUIElement: YES
       MARKETING_VERSION: "1.0"
-      CURRENT_PROJECT_VERSION: 1
+      CURRENT_PROJECT_VERSION: 2
       DEVELOPMENT_TEAM: Q9MD524YL5
       CODE_SIGN_STYLE: Manual
       CODE_SIGN_IDENTITY: Developer ID Application

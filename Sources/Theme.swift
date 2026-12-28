@@ -35,8 +35,6 @@ enum Theme {
         static let screenshotSizeLabelBackground = adaptive(
             dark: .black.opacity(0.65), light: .black.opacity(0.65))
         static let screenshotSizeLabelText = adaptive(dark: .white, light: .white)
-        static let screenshotCursorBody = adaptive(dark: .black, light: .black)
-        static let screenshotCursorGlyph = adaptive(dark: .white, light: .white)
         private static func adaptive(dark: Color, light: Color) -> Color {
             Color(nsColor: NSColor(name: nil) { NSColor($0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light) })
         }

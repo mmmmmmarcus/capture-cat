@@ -21,7 +21,7 @@ enum Permissions {
     }
 
     /// The second opinion `CGPreflightScreenCaptureAccess()` needs: that call caches a `false`
-    /// answer for the life of the process, so a grant made while Capture Cat runs can never flip it.
+    /// answer for the life of the process, so a grant made while CaptureCat runs can never flip it.
     /// This one is live and prompt-free, at ~0.5 ms. Off the main actor, like every caller of it.
     nonisolated static func screenRecordingWindowProbe() -> Bool {
         let windows =

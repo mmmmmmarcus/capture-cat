@@ -1,7 +1,7 @@
 import Foundation
 
 /// Names a capture after the app it was taken from. The name is also the only marker that says a
-/// clipboard entry is a Capture Cat screenshot: deriving that from the file name keeps improving the
+/// clipboard entry is a CaptureCat screenshot: deriving that from the file name keeps improving the
 /// rule a code change rather than a column, a migration and a backfill.
 enum ScreenshotFileName {
     static let marker = "CaptureCat"

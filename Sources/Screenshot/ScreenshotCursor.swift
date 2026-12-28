@@ -1,91 +1,118 @@
 import AppKit
-import SwiftUI
 
-/// The capture pointer is macOS's own window-screenshot camera; OCR swaps its lens for "Aa", since it is still a screenshot.
 @MainActor
 enum ScreenshotCursor {
-    private static let systemCamera = SystemCursorArtwork(named: "screenshotwindow")
-    static let camera = systemCamera.map { cursor(from: $0, readsText: false) } ?? .crosshair
-    static let ocr = systemCamera.flatMap { $0.image.size == artworkSize ? cursor(from: $0, readsText: true) : nil } ?? .iBeam
+    // Counterclockwise in AppKit coordinates. Only the pupil moves, never the hotspot.
+    enum Gaze: Int, CaseIterable {
+        case right, upRight, up, upLeft, left, downLeft, down, downRight, center
 
-    // Measured on the 28×25-point system artwork (bottom-left origin); a redrawn resource of another size falls back to the I-beam.
-    private static let artworkSize = NSSize(width: 28, height: 25)
-    private static let lensCenter = NSPoint(x: 14, y: 13.5)
-    private static let lensCoverRadius: CGFloat = 5.4
-    private static let flashCenter = NSPoint(x: 20.25, y: 18)
-    private static let flashCoverRadius: CGFloat = 1.6
-    private static let glyphPointSize: CGFloat = 9.5
+        static func toward(_ start: CGPoint, from pointer: CGPoint) -> Self {
+            guard !ScreenshotElementPicker.isClick(from: start, to: pointer) else { return .center }
+            let angle = atan2(start.y - pointer.y, start.x - pointer.x)
+            let octant = Int((angle / (.pi / 4)).rounded())
+            return Self(rawValue: (octant + 8) % 8) ?? .center
+        }
 
-    static func cursor(for mode: ScreenshotCaptureMode) -> NSCursor {
-        switch mode {
-        case .screenshot, .window: camera
-        case .ocr: ocr
+        // Whole cursor points keep the pupil on the same pixel grid at both 1× and 2×.
+        var offset: CGPoint {
+            switch self {
+            case .center:    .zero
+            case .right:     CGPoint(x: 3, y: 0)
+            case .upRight:   CGPoint(x: 2, y: 1)
+            case .up:        CGPoint(x: 0, y: 1)
+            case .upLeft:    CGPoint(x: -2, y: 1)
+            case .left:      CGPoint(x: -3, y: 0)
+            case .downLeft:  CGPoint(x: -2, y: -1)
+            case .down:      CGPoint(x: 0, y: -1)
+            case .downRight: CGPoint(x: 2, y: -1)
+            }
         }
     }
 
-    private static func cursor(from artwork: SystemCursorArtwork, readsText: Bool) -> NSCursor {
-        let padding = ceil(artwork.shadowBlur + abs(artwork.shadowOffsetY))
-        let size = NSSize(width: artwork.image.size.width + padding * 2, height: artwork.image.size.height + padding * 2)
-        let origin = NSPoint(x: padding, y: padding)
-        let image = NSImage(size: size, flipped: false) { _ in
-            // The resource leaves its shadow for the window server to draw, so it is baked in here from the plist's own values.
-            let shadow = NSShadow()
-            shadow.shadowBlurRadius = artwork.shadowBlur
-            shadow.shadowOffset = NSSize(width: 0, height: artwork.shadowOffsetY)
-            shadow.shadowColor = NSColor.shadowColor.withAlphaComponent(artwork.shadowAlpha)
-            NSGraphicsContext.saveGraphicsState()
-            shadow.set()
-            artwork.image.draw(in: NSRect(origin: origin, size: artwork.image.size))
-            NSGraphicsContext.restoreGraphicsState()
-            if readsText { drawTextLens(at: origin) }
+    private static let cats = Gaze.allCases.map { makeCursor(gaze: $0) }
+    private static let ocr = makeCursor(gaze: nil)
+    private static let size = NSSize(width: 34, height: 31)
+    private static let hotSpot = NSPoint(x: 17, y: 14)
+    private static let artworkScale: CGFloat = 1.16
+
+    static func cursor(for mode: ScreenshotCaptureMode, gaze: Gaze = .center) -> NSCursor {
+        switch mode {
+        case .screenshot: cats[gaze.rawValue]
+        case .window: cats[Gaze.center.rawValue]
+        case .ocr: ocr
+        case .inspect: .crosshair
+        }
+    }
+
+    private static func makeCursor(gaze: Gaze?) -> NSCursor {
+        let image = NSImage(size: size, flipped: false) { rect in
+            guard let context = NSGraphicsContext.current?.cgContext else { return false }
+            context.saveGState()
+            context.translateBy(x: hotSpot.x, y: rect.height - hotSpot.y)
+            context.scaleBy(x: artworkScale, y: -artworkScale)
+            context.translateBy(x: -9, y: -9.75)
+            drawHead(in: context)
+            if let gaze { drawEye(in: context, gaze: gaze) }
+            context.restoreGState()
+            if gaze == nil {
+                let configuration = NSImage.SymbolConfiguration(pointSize: 9, weight: .bold)
+                    .applying(.init(paletteColors: [.white]))
+                if let glyph = NSImage(systemSymbolName: "textformat", accessibilityDescription: nil)?
+                    .withSymbolConfiguration(configuration) {
+                    glyph.draw(in: NSRect(x: hotSpot.x - glyph.size.width / 2,
+                        y: rect.height - hotSpot.y - glyph.size.height / 2, width: glyph.size.width, height: glyph.size.height))
+                }
+            }
             return true
         }
-        return NSCursor(image: image, hotSpot: NSPoint(x: artwork.hotSpot.x + padding, y: artwork.hotSpot.y + padding))
+        return NSCursor(image: image, hotSpot: hotSpot)
     }
 
-    /// Paints the lens and flash out in the body's own black, then sets "Aa" where the lens was.
-    private static func drawTextLens(at origin: NSPoint) {
-        NSColor(Theme.Colors.screenshotCursorBody).setFill()
-        for (center, radius) in [(lensCenter, lensCoverRadius), (flashCenter, flashCoverRadius)] {
-            NSBezierPath(ovalIn: NSRect(
-                x: origin.x + center.x - radius, y: origin.y + center.y - radius,
-                width: radius * 2, height: radius * 2)).fill()
-        }
-        let configuration = NSImage.SymbolConfiguration(pointSize: glyphPointSize, weight: .bold)
-            .applying(.init(paletteColors: [NSColor(Theme.Colors.screenshotCursorGlyph)]))
-        guard let glyph = NSImage(systemSymbolName: "textformat", accessibilityDescription: nil)?
-            .withSymbolConfiguration(configuration)
-        else { return }
-        glyph.draw(in: NSRect(
-            x: origin.x + lensCenter.x - glyph.size.width / 2, y: origin.y + lensCenter.y - glyph.size.height / 2,
-            width: glyph.size.width, height: glyph.size.height))
+    // Match MenuBarCat.svg in its original coordinate system, including the curved chin.
+    private static func drawHead(in context: CGContext) {
+        let head = CGMutablePath()
+        head.move(to: CGPoint(x: 0.25, y: 10.25))
+        head.addLine(to: CGPoint(x: 1.5, y: 1.6))
+        head.addQuadCurve(to: CGPoint(x: 2.45, y: 1.25), control: CGPoint(x: 1.6, y: 0.6))
+        head.addLine(to: CGPoint(x: 6, y: 4))
+        head.addQuadCurve(to: CGPoint(x: 12, y: 4), control: CGPoint(x: 9, y: 3.25))
+        head.addLine(to: CGPoint(x: 15.55, y: 1.25))
+        head.addQuadCurve(to: CGPoint(x: 16.5, y: 1.6), control: CGPoint(x: 16.4, y: 0.6))
+        head.addLine(to: CGPoint(x: 17.75, y: 10.25))
+        head.addQuadCurve(to: CGPoint(x: 9, y: 17), control: CGPoint(x: 18, y: 14.85))
+        head.addQuadCurve(to: CGPoint(x: 0.25, y: 10.25), control: CGPoint(x: 0, y: 14.85))
+        head.closeSubpath()
+
+        context.saveGState()
+        context.setShadow(offset: CGSize(width: 0, height: 1), blur: 2, color: NSColor.black.withAlphaComponent(0.5).cgColor)
+        context.setLineJoin(.round)
+        context.setLineWidth(2)
+        context.setStrokeColor(NSColor.white.cgColor)
+        context.setFillColor(NSColor.white.cgColor)
+        context.addPath(head)
+        context.drawPath(using: .fillStroke)
+        context.restoreGState()
+        context.setFillColor(NSColor.black.cgColor)
+        context.addPath(head)
+        context.fillPath()
     }
-}
 
-/// NSCursor has no public camera, so it is read from the same HIServices resource the system screenshot tool draws.
-private struct SystemCursorArtwork {
-    let image: NSImage
-    /// Top-left origin, as NSCursor wants it.
-    let hotSpot: NSPoint
-    let shadowBlur: CGFloat
-    let shadowOffsetY: CGFloat
-    let shadowAlpha: CGFloat
+    private static func drawEye(in context: CGContext, gaze: Gaze) {
+        let eye = CGMutablePath()
+        eye.move(to: CGPoint(x: 2.25, y: 9.75))
+        eye.addQuadCurve(to: CGPoint(x: 15.75, y: 9.75), control: CGPoint(x: 9, y: 1.25))
+        eye.addQuadCurve(to: CGPoint(x: 2.25, y: 9.75), control: CGPoint(x: 9, y: 18.25))
+        eye.closeSubpath()
+        context.addPath(eye)
+        context.setFillColor(NSColor.white.cgColor)
+        context.fillPath()
 
-    @MainActor init?(named name: String) {
-        let directory = URL(fileURLWithPath:
-            "/System/Library/Frameworks/ApplicationServices.framework/Versions/A/Frameworks/HIServices.framework/Versions/A/Resources/cursors")
-            .appendingPathComponent(name)
-        guard let image = NSImage(contentsOf: directory.appendingPathComponent("cursor.pdf")),
-            let info = NSDictionary(contentsOf: directory.appendingPathComponent("info.plist")),
-            let hotX = info["hotx"] as? Double, let hotY = info["hoty"] as? Double
-        else {
-            AppLog.error("screenshot", "System cursor \(name) is unavailable; falling back to the crosshair.")
-            return nil
-        }
-        self.image = image
-        hotSpot = NSPoint(x: hotX, y: hotY)
-        shadowBlur = info["blur"] as? Double ?? 2
-        shadowOffsetY = info["shadowoffsety"] as? Double ?? -1
-        shadowAlpha = (info["shadowcolor"] as? [Double])?.last ?? 0.45
+        let halfHeight: CGFloat = 3
+        context.translateBy(x: 9 + gaze.offset.x / artworkScale, y: 9.75 - gaze.offset.y / artworkScale)
+        context.move(to: CGPoint(x: 0, y: -halfHeight))
+        context.addQuadCurve(to: CGPoint(x: 0, y: halfHeight), control: CGPoint(x: 3.6, y: 0))
+        context.addQuadCurve(to: CGPoint(x: 0, y: -halfHeight), control: CGPoint(x: -3.6, y: 0))
+        context.setFillColor(NSColor.black.cgColor)
+        context.fillPath()
     }
 }

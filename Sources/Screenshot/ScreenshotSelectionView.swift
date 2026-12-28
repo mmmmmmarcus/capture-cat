@@ -8,16 +8,18 @@ enum ScreenshotCaptureMode: CaseIterable {
     case ocr
     /// Click the window under the pointer, or the display where there is none.
     case window
+    /// Hold Option to measure without capturing.
+    case inspect
 
     /// Pressing a mode's key again returns to screenshot mode; from any other mode it switches straight over.
     func toggling(_ target: ScreenshotCaptureMode) -> ScreenshotCaptureMode {
-        self == target ? .screenshot : target
+        guard self != .inspect else { return self }
+        return self == target ? .screenshot : target
     }
 
     /// Whether the user draws an area, as opposed to clicking a single target.
-    var isDragSelection: Bool { self != .window }
-    /// Region modes offer the Accessibility element under the pointer; window mode offers the window.
-    var picksElements: Bool { isDragSelection }
+    var isDragSelection: Bool { self == .screenshot || self == .ocr }
+    var picksElements: Bool { self != .window }
 }
 
 enum ScreenshotSelectionKey: Int, CaseIterable {
@@ -70,8 +72,9 @@ final class ScreenshotSelectionPanel: NSPanel {
         selectionView.prepareForPresentation()
     }
 
-    func apply(mode: ScreenshotCaptureMode) {
-        selectionView.apply(mode: mode)
+    func apply(mode: ScreenshotCaptureMode, measureFrom point: CGPoint? = nil) {
+        let local = point.map { CGPoint(x: $0.x - frame.minX, y: $0.y - frame.minY) }
+        selectionView.apply(mode: mode, measureFrom: local)
     }
 
     func handlePointer(_ type: CGEventType, at globalPoint: CGPoint) {
@@ -79,14 +82,10 @@ final class ScreenshotSelectionPanel: NSPanel {
     }
 
     /// `globalRect` is in AppKit global space; nil clears this display's highlight.
-    func showElementHighlight(_ globalRect: CGRect?) {
+    func showElementHighlight(_ globalRect: CGRect?, animated: Bool = false) {
         selectionView.setElementHighlight(globalRect.map {
             $0.offsetBy(dx: -frame.minX, dy: -frame.minY).intersection(selectionView.bounds)
-        })
-    }
-
-    func measure(from point: CGPoint?) {
-        selectionView.measure(from: point.map { CGPoint(x: $0.x - frame.minX, y: $0.y - frame.minY) })
+        }, animated: animated)
     }
 
     var isDragging: Bool { selectionView.isDragging }
@@ -106,18 +105,13 @@ final class ScreenshotSelectionView: NSView {
     private let roundedCorners: Bool
     private let screenFrame: CGRect
     private var mode: ScreenshotCaptureMode = .screenshot
-    private var cursor: NSCursor { ScreenshotCursor.cursor(for: mode) }
+    private var gaze: ScreenshotCursor.Gaze = .center
+    var cursor: NSCursor { ScreenshotCursor.cursor(for: mode, gaze: gaze) }
     private var dragStart: CGPoint?
     private var selection: CGRect? { didSet { needsLayout = true } }
     private var dragPoint: CGPoint?
     private var measureAnchor: CGRect?
     private var measurePointer: CGPoint = .zero
-
-    func measure(from point: CGPoint?) {
-        measureAnchor = point.map { elementHighlight ?? CGRect(origin: $0, size: .zero) }
-        if let point { measurePointer = point }
-        needsDisplay = true
-    }
 
     private var elementHighlight: CGRect? { didSet { needsLayout = true } }
     /// Cleared once a press travels past the click tolerance, so a drag never inherits the hovered element.
@@ -173,14 +167,22 @@ final class ScreenshotSelectionView: NSView {
         refreshCursorRects()
     }
 
-    func apply(mode: ScreenshotCaptureMode) {
+    func apply(mode: ScreenshotCaptureMode, measureFrom point: CGPoint? = nil) {
         guard mode != self.mode else { return }
+        selectionBorder.removeAnimation(forKey: "resize")
+        if mode == .inspect, let point {
+            measureAnchor = elementHighlight ?? CGRect(origin: point, size: .zero)
+            measurePointer = point
+        } else {
+            measureAnchor = nil
+        }
+        if mode != .inspect && self.mode != .inspect { elementHighlight = nil }
         self.mode = mode
+        gaze = .center
         dragStart = nil
         selection = nil
         dragPoint = nil
         pressIsClick = false
-        elementHighlight = nil
         refreshCursorRects()
         needsDisplay = true
     }
@@ -231,13 +233,19 @@ final class ScreenshotSelectionView: NSView {
 
     func handlePointer(_ type: CGEventType, at location: CGPoint) {
         let point = ScreenshotGeometry.clampedPoint(location, to: bounds)
+        if type == .leftMouseDragged, mode == .screenshot, let dragStart {
+            // Use the actual pointer even when the selection is clipped at a display edge.
+            gaze = .toward(dragStart, from: location)
+        } else if type == .leftMouseUp || type == .leftMouseDown {
+            gaze = .center
+        }
         cursor.set()
+        if mode == .inspect {
+            measurePointer = point
+            needsDisplay = true
+            return
+        }
         switch type {
-        case .mouseMoved:
-            if measureAnchor != nil {
-                measurePointer = point
-                needsDisplay = true
-            }
         case .leftMouseDown:
             guard mode.isDragSelection else { return }
             dragStart = point
@@ -248,6 +256,7 @@ final class ScreenshotSelectionView: NSView {
             guard mode.isDragSelection, let dragStart else { return }
             if pressIsClick, !ScreenshotElementPicker.isClick(from: dragStart, to: point) {
                 pressIsClick = false
+                selectionBorder.removeAnimation(forKey: "resize")
                 elementHighlight = nil
             }
             selection = pressIsClick
@@ -271,7 +280,6 @@ final class ScreenshotSelectionView: NSView {
                 onCancel?()
             }
         case .rightMouseUp:
-            // The colour picker is a gesture in every mode rather than a mode of its own.
             guard dragStart == nil else { return }
             onColorPick?(point)
         default: break
@@ -279,12 +287,34 @@ final class ScreenshotSelectionView: NSView {
     }
 
     /// Ignored mid-drag; an empty or degenerate rect clears the highlight.
-    func setElementHighlight(_ rect: CGRect?) {
+    func setElementHighlight(_ rect: CGRect?, animated: Bool = false) {
         let next = !isDragging
             ? rect.flatMap { $0.isNull || !ScreenshotGeometry.isCapturable($0) ? nil : $0.integral } : nil
         guard next != elementHighlight else { return }
+        // Hit testing switches immediately. Only the visible layer travels between levels.
+        if animated, next != nil, elementHighlight != nil, !selectionBorder.isHidden,
+           !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            animateResize()
+        } else {
+            selectionBorder.removeAnimation(forKey: "resize")
+        }
         elementHighlight = next
-        needsDisplay = true
+        if measureAnchor != nil { needsDisplay = true }
+    }
+
+    private func animateResize() {
+        // Reverse from the current on-screen box if the previous step is still settling.
+        let start = selectionBorder.presentation() ?? selectionBorder
+        let group = CAAnimationGroup()
+        group.duration = 0.09
+        group.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        group.animations = ["position", "bounds", "cornerRadius"].map { key in
+            let animation = CABasicAnimation(keyPath: key)
+            animation.fromValue = start.value(forKey: key)
+            animation.duration = group.duration
+            return animation
+        }
+        selectionBorder.add(group, forKey: "resize")
     }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -297,9 +327,6 @@ final class ScreenshotSelectionView: NSView {
         if let selection, ScreenshotGeometry.isCapturable(selection) {
             drawSelection(selection)
             if let dragPoint { drawSizeLabel(for: selection, near: dragPoint) }
-        } else if let elementHighlight {
-            // Same box as a drag, so a hover pick previews exactly what a dragged region would look like.
-            drawSelection(elementHighlight)
         }
         if let anchor = measureAnchor, !isDragging {
             drawMeasurements(anchor, elementHighlight ?? CGRect(origin: measurePointer, size: .zero))
@@ -396,7 +423,7 @@ final class ScreenshotSelectionView: NSView {
 
     override func layout() {
         super.layout()
-        // Track pointer changes immediately while Core Animation pulses only the inward stroke.
+        // Only explicit scroll transitions and the hover pulse animate.
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
@@ -408,10 +435,13 @@ final class ScreenshotSelectionView: NSView {
         }
         selectionBorder.frame = rect
         selectionBorder.cornerRadius = cornerRadius(for: rect)
+        // The hover tint resizes with the border. Drag tint is drawn beneath the size label.
+        selectionBorder.backgroundColor = drag == nil ? NSColor(Theme.Colors.screenshotSelectionOverlay).cgColor : nil
         selectionBorder.borderColor = NSColor(Theme.Colors.screenshotSelectionBorder).cgColor
         selectionBorder.isHidden = false
 
-        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+        // Removing the hover pulse exposes the layer's fixed 2-point stroke.
+        if drag != nil || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
             selectionBorder.removeAnimation(forKey: "pulse")
         } else if selectionBorder.animation(forKey: "pulse") == nil {
             let pulse = CABasicAnimation(keyPath: "borderWidth")

@@ -1,11 +1,11 @@
 ---
 name: capture-cat-release
-description: Build and install Capture Cat locally or prepare, commit, push, notarize, publish and audit a stable macOS GitHub Release with a signed Sparkle appcast. Use for Capture Cat release tasks, including 发版 and 更新 Sparkle. Exclude routine screenshot feature development.
+description: Build and install CaptureCat locally or prepare, commit, push, notarize, publish and audit a stable macOS GitHub Release with a signed Sparkle appcast. Use for CaptureCat release tasks, including 发版 and 更新 Sparkle. Exclude routine screenshot feature development.
 ---
 
-# Capture Cat release
+# CaptureCat release
 
-Work from the Capture Cat repo root. Set `S=.codex/skills/capture-cat-release/scripts`. Honor explicit limits. An install request ends after local verification. Preparation ends before push or publication. An audit is read-only. A full release includes the release commit, push, tag, GitHub Release, live appcast and download checks.
+Work from the CaptureCat repo root. Set `S=.codex/skills/capture-cat-release/scripts`. Honor explicit limits. An install request ends after local verification. Preparation ends before push or publication. An audit is read-only. A full release includes the release commit, push, tag, GitHub Release, live appcast and download checks.
 
 ## Inspect and prepare
 
@@ -30,11 +30,11 @@ S=.codex/skills/capture-cat-release/scripts
 DD=$(mktemp -d)
 xcodebuild -project CaptureCat.xcodeproj -scheme CaptureCat -configuration Release \
   -destination 'generic/platform=macOS' -derivedDataPath "$DD" ONLY_ACTIVE_ARCH=NO build
-APP="$DD/Build/Products/Release/Capture Cat.app"
+APP="$DD/Build/Products/Release/CaptureCat.app"
 bash "$S/check-app.sh" "$APP"
 ```
 
-Compare version and build with project.yml and inspect lipo -archs. For local installation stage with ditto, gracefully quit the installed Capture Cat, move the old bundle to a unique backup under build/, then replace /Applications/Capture Cat.app. Restore the backup on failure. Open the exact path, rerun check-app.sh, compare bundle contents and verify the running executable path. Preserve preferences and TCC. Report which manual checks were performed.
+Compare version and build with project.yml and inspect lipo -archs. For local installation stage with ditto, gracefully quit the installed CaptureCat, move the old bundle to a unique backup under build/, then replace /Applications/CaptureCat.app. Restore the backup on failure. Open the exact path, rerun check-app.sh, compare bundle contents and verify the running executable path. Preserve preferences and TCC. Report which manual checks were performed.
 
 ## Sign, package and publish
 

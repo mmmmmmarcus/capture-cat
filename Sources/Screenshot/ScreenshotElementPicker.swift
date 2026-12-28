@@ -43,7 +43,7 @@ enum ScreenshotElementPicker {
         return min(max(index + steps, 0), count - 1)
     }
 
-    /// Never Capture Cat itself: macOS answers a process's AX query about itself on the calling thread, running AppKit/SwiftUI off main.
+    /// Never CaptureCat itself: macOS answers a process's AX query about itself on the calling thread, running AppKit/SwiftUI off main.
     static func inspectsAccessibility(ofOwner ownerPID: Int32, selfPID: Int32) -> Bool {
         ownerPID > 0 && ownerPID != selfPID
     }
@@ -66,20 +66,31 @@ enum ScreenshotElementPicker {
     }
 }
 
-/// A trackpad streams small fractional deltas, so it needs a larger budget per step than a notched wheel.
+/// Accelerated deltas should never skip a level or queue extra steps after scrolling stops.
 struct ScreenshotElementScrollStepper {
-    static let wheelThreshold = 1.0
-    static let continuousThreshold = 4.0
     private var accumulated = 0.0
+    private var lastInput: TimeInterval?
+    private var lastStep: TimeInterval?
+    private var direction = 0
+    private var wasContinuous = false
 
-    mutating func steps(delta: Double, continuous: Bool) -> Int {
-        let threshold = continuous ? Self.continuousThreshold : Self.wheelThreshold
-        if accumulated != 0, (accumulated > 0) != (delta > 0) { accumulated = 0 }
+    mutating func steps(delta: Double, continuous: Bool, at time: TimeInterval) -> Int {
+        guard delta != 0 else { return 0 }
+        let sign = delta > 0 ? 1 : -1
+        if let lastInput, time - lastInput > 0.25 || continuous != wasContinuous || sign != direction {
+            reset()
+        }
+        direction = sign
+        wasContinuous = continuous
+        lastInput = time
+        // Let the brief resize finish before accepting more travel in the same direction.
+        if let lastStep, time - lastStep < 0.12 { return 0 }
         accumulated += delta
-        let steps = Int(accumulated / threshold)
-        accumulated -= Double(steps) * threshold
-        return steps
+        guard abs(accumulated) >= (continuous ? 8 : 1) else { return 0 }
+        accumulated = 0
+        lastStep = time
+        return sign
     }
 
-    mutating func reset() { accumulated = 0 }
+    mutating func reset() { self = Self() }
 }

@@ -2,6 +2,10 @@ import SwiftUI
 import Carbon.HIToolbox
 
 #if !INTEGRATION_TEST
+import Sparkle
+#endif
+
+#if !INTEGRATION_TEST
 @main
 #endif
 @MainActor
@@ -13,6 +17,10 @@ final class AppCore: NSObject, NSApplicationDelegate, ObservableObject {
     var editor: NSWindow?
     var preferences: NSWindow?
     private var item: NSStatusItem?
+    #if !INTEGRATION_TEST
+    private lazy var updater = SPUStandardUpdaterController(
+        startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
+    #endif
     @Published var shortcut = KeyShortcut(carbonKeyCode: kVK_ANSI_Z, carbonModifiers: optionKey)
     @Published var conflict = false
 
@@ -44,12 +52,17 @@ final class AppCore: NSObject, NSApplicationDelegate, ObservableObject {
         }
         let status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item = status
-        status.button?.image = NSImage(systemSymbolName: "camera.viewfinder", accessibilityDescription: "Capture Cat")
+        status.button?.image = NSImage(named: "MenuBarCat")
+        status.button?.setAccessibilityLabel("CaptureCat")
         let menu = NSMenu()
         menu.addItem(withTitle: "Capture Screenshot", action: #selector(capture), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Settings…", action: #selector(settings), keyEquivalent: ",").target = self
+        #if !INTEGRATION_TEST
+        menu.addItem(withTitle: "Check for Updates…",
+                     action: #selector(SPUStandardUpdaterController.checkForUpdates(_:)), keyEquivalent: "").target = updater
+        #endif
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Quit Capture Cat", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(withTitle: "Quit CaptureCat", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         status.menu = menu
         bind(shortcut)
     }
@@ -59,7 +72,7 @@ final class AppCore: NSObject, NSApplicationDelegate, ObservableObject {
         shortcut = value
         conflict = !hotKeys.claims(value)
         UserDefaults.standard.set(try? JSONEncoder().encode(value), forKey: "shortcut")
-        item?.button?.toolTip = conflict ? "Shortcut unavailable — check Settings" : "Capture Cat " + value.keycaps.joined()
+        item?.button?.toolTip = conflict ? "Shortcut unavailable — check Settings" : "CaptureCat " + value.keycaps.joined()
     }
 
     @objc private func capture() {
@@ -70,7 +83,7 @@ final class AppCore: NSObject, NSApplicationDelegate, ObservableObject {
         if preferences == nil {
             let window = NSWindow(contentViewController: NSHostingController(rootView:
                 ScreenshotSettingsView().frame(width: 460, height: 580)))
-            window.title = "Capture Cat"
+            window.title = "CaptureCat"
             window.styleMask = [.titled, .closable]
             window.isReleasedWhenClosed = false
             window.center()
@@ -114,13 +127,22 @@ struct ShortcutRecorder: View {
 
 @MainActor
 final class Feedback {
+    static let anchoredPadding: CGFloat = 16
     private var panel: NSPanel?
     func hide() { panel?.orderOut(nil); panel = nil }
 
-    func show(title: String, symbol: String, isNoOp: Bool = false) {
+    func show(title: String, symbol: String, isNoOp: Bool = false, bottomCenter: CGPoint? = nil) {
         hide()
+        let window = Self.makePanel(title: title, symbol: symbol, bottomCenter: bottomCenter)
+        window.orderFrontRegardless()
+        panel = window
+        DispatchQueue.main.asyncAfter(deadline: .now() + (isNoOp ? 3 : 1.5)) { [weak window] in window?.orderOut(nil) }
+    }
+
+    static func makePanel(title: String, symbol: String, bottomCenter: CGPoint?) -> NSPanel {
         let view = NSHostingView(rootView: Label(title, systemImage: symbol)
-            .padding().glassEffect().padding().fixedSize())
+            .padding().glassEffect()
+            .padding(.all, bottomCenter == nil ? nil : anchoredPadding).fixedSize())
         let window = NSPanel(contentRect: CGRect(origin: .zero, size: view.fittingSize),
                              styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         window.isOpaque = false
@@ -128,9 +150,14 @@ final class Feedback {
         window.level = .statusBar
         window.ignoresMouseEvents = true
         PanelHosting.install(view, in: window)
-        window.center()
-        window.orderFrontRegardless()
-        panel = window
-        DispatchQueue.main.asyncAfter(deadline: .now() + (isNoOp ? 3 : 1.5)) { [weak window] in window?.orderOut(nil) }
+        if let bottomCenter {
+            window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+            window.setFrameOrigin(CGPoint(
+                x: (bottomCenter.x - window.frame.width / 2).rounded(),
+                y: (bottomCenter.y - anchoredPadding).rounded()))
+        } else {
+            window.center()
+        }
+        return window
     }
 }

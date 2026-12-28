@@ -5,9 +5,10 @@ import ScreenCaptureKit
 
 enum ScreenshotCaptureResult {
     case copied
-    case textCopied
+    case textCopied(at: CGPoint)
     case colorCopied(String)
-    case noTextFound
+    case noTextFound(at: CGPoint)
+    case textRecognitionFailed(at: CGPoint)
     case cancelled
     case permissionRequired
     case accessibilityRequired
@@ -82,6 +83,7 @@ final class ScreenshotManager: ObservableObject {
     /// Where on screen the last capture came from, so its thumbnail can drift in from that
     /// direction. Global AppKit coordinates.
     private(set) var lastCaptureRect: CGRect?
+
     /// Every thumbnail still on screen, oldest first. Captures taken in quick succession sit side
     /// by side rather than replacing one another.
     private var previews: [ScreenshotPreviewHUD] = []
@@ -198,7 +200,7 @@ final class ScreenshotManager: ObservableObject {
 
     func begin(completion: @escaping (ScreenshotCaptureResult) -> Void) {
         cancel(notifying: false)
-        // The preflight caches a `false` for the life of the process, so a grant made while Capture Cat
+        // The preflight caches a `false` for the life of the process, so a grant made while CaptureCat
         // ran would refuse every capture from here on. The window probe is the live second opinion;
         // it can only ever say yes when the preflight is stale, never the reverse.
         let alreadyAllowed =
@@ -293,36 +295,47 @@ final class ScreenshotManager: ObservableObject {
 
         // Ignore the Option already held by the default launch shortcut.
         var optionDown = CGEventSource.flagsState(.combinedSessionState).contains(.maskAlternate)
+        var colorPickPending = false
         pointerCapture.onOption = { [weak self] down, point in
             guard let self, down != optionDown else { return }
             optionDown = down
-            guard mode == .screenshot, dragPanel == nil else { return }
-            // Keep the chosen container as the anchor, but allow hit testing its children.
-            if down { hover.chosen = nil }
-            for panel in panels {
-                panel.measure(from: down && NSMouseInRect(point, panel.frame, false) ? point : nil)
+            if down, mode == .screenshot {
+                // Discard any pending gesture. Releasing Option must never finish an old capture.
+                dragPanel = nil
+                colorPickPending = false
+                hover.chosen = nil
+                switchMode(to: .inspect, measureFrom: point)
+            } else if !down, mode == .inspect {
+                switchMode(to: .screenshot)
             }
         }
         pointerCapture.onPointer = { [weak self] type, point in
             guard let self else { return }
             let hovered = panels.first { NSMouseInRect(point, $0.frame, false) }
-            if type == .leftMouseDown {
-                for panel in panels { panel.measure(from: nil) }
-                dragPanel = hovered
+            switch type {
+            case .leftMouseDown: dragPanel = mode == .inspect ? nil : hovered
+            case .leftMouseUp where dragPanel == nil: return
+            case .rightMouseDown: colorPickPending = mode != .inspect
+            case .rightMouseUp:
+                guard colorPickPending else { return }
+                colorPickPending = false
+            default: break
             }
             (dragPanel ?? hovered)?.handlePointer(type, at: point)
             if type == .leftMouseUp { dragPanel = nil }
-            if type == .mouseMoved { updateHover(at: point) }
+            if type == .mouseMoved || (mode == .inspect && (type == .leftMouseDragged || type == .rightMouseDragged)) {
+                updateHover(at: point)
+            }
         }
-        pointerCapture.onScroll = { [weak self] delta, continuous in
-            self?.stepHover(delta: delta, continuous: continuous)
+        pointerCapture.onScroll = { [weak self] delta, event in
+            self?.stepHover(delta: delta, event: event)
         }
         pointerCapture.onUnavailable = { [weak self] in
             AppLog.error("screenshot", "Pointer interception stopped; cancelled selection to protect the underlying UI.")
             self?.cancel()
         }
         guard pointerCapture.start() else {
-            AppLog.error("screenshot", "Cannot intercept selection clicks. Enable Capture Cat in Privacy & Security > Accessibility.")
+            AppLog.error("screenshot", "Cannot intercept selection clicks. Enable CaptureCat in Privacy & Security > Accessibility.")
             dismissPanels()
             _ = Permissions.ensureAccessibility()
             finish(.accessibilityRequired)
@@ -394,11 +407,12 @@ final class ScreenshotManager: ObservableObject {
         guard let visible = previewScreen?.visibleFrame else { return }
         let widths = previews.map(\.cardSize.width)
         let total = widths.reduce(0, +) + Self.previewGap * CGFloat(max(previews.count - 1, 0))
-        var x = visible.midX - total / 2
+        let anchor = ScreenshotPreviewHUD.anchor(in: visible)
+        var x = anchor.x - total / 2
         for preview in previews {
             let center = CGPoint(
                 x: x + preview.cardSize.width / 2,
-                y: visible.minY + Theme.Size.hudBottomMargin + preview.cardSize.height / 2)
+                y: anchor.y + preview.cardSize.height / 2)
             if preview === arriving {
                 preview.present(at: center, from: sourceRect)
             } else {
@@ -411,7 +425,7 @@ final class ScreenshotManager: ObservableObject {
     /// Return always opens the newest thumbnail — but only for the moment right after the capture.
     /// Carbon consumes Return system-wide while the key is held, so a thumbnail left up while the
     /// user goes back to typing would eat the Return that sends their message. The claim therefore
-    /// ends at the first of: a click anywhere outside Capture Cat, the row emptying, or the grace
+    /// ends at the first of: a click anywhere outside CaptureCat, the row emptying, or the grace
     /// window below, whichever the thumbnail's own countdown happens to be.
     private static let previewReturnGrace: Duration = .seconds(5)
 
@@ -436,7 +450,7 @@ final class ScreenshotManager: ObservableObject {
         }
     }
 
-    /// A click anywhere outside Capture Cat means the user is working again, so Return goes back to
+    /// A click anywhere outside CaptureCat means the user is working again, so Return goes back to
     /// them. The monitor reads nothing off the event — not its location, not its window — and is
     /// torn down the moment it fires.
     private func observeReturnHandback() {
@@ -509,17 +523,17 @@ final class ScreenshotManager: ObservableObject {
         }
     }
 
-    private func switchMode(to next: ScreenshotCaptureMode) {
+    private func switchMode(to next: ScreenshotCaptureMode, measureFrom point: CGPoint? = nil) {
+        guard next != mode else { return }
         mode = next
-        applyMode()
-    }
-
-    private func applyMode() {
+        hover.scroll.reset()
         AppLog.info("screenshot", "Capture mode is now \(mode).")
         for panel in panels {
-            panel.measure(from: nil)
-            panel.apply(mode: mode)
+            let anchor = point.flatMap { NSMouseInRect($0, panel.frame, false) ? $0 : nil }
+            panel.apply(mode: mode, measureFrom: anchor)
         }
+        // Preserve the level selected by scrolling until the pointer actually moves.
+        if mode == .inspect { return }
         hover.candidates = []
         updateHover(at: NSEvent.mouseLocation)
     }
@@ -539,7 +553,7 @@ final class ScreenshotManager: ObservableObject {
         guard let window = ScreenshotWindowPicker.target(
             at: point, in: hover.windows, excluding: captureChromeWindowIDs())
         else { return clearHover() }
-        // Over Capture Cat's own windows (Settings, Notes…) only the window is offered; see inspectsAccessibility.
+        // Only offer the whole window over CaptureCat's settings and editor. See inspectsAccessibility.
         guard ScreenshotElementPicker.inspectsAccessibility(ofOwner: window.ownerPID, selfPID: getpid()) else {
             return applyHover(chain: [], point: point, window: window, appKitPoint: appKitPoint)
         }
@@ -563,10 +577,11 @@ final class ScreenshotManager: ObservableObject {
         guard mode.picksElements else { return }
         guard !panels.contains(where: \.isDragging) else { return clearHover() }
         let candidates = ScreenshotElementPicker.candidates(chain: chain, point: point, window: window.bounds)
+        let previous = hover.current
         hover.candidates = candidates
         hover.index = ScreenshotElementPicker.retainedIndex(previous: hover.chosen, in: candidates)
         if hover.index == 0 { hover.chosen = nil }
-        hover.scroll.reset()
+        if hover.current != previous { hover.scroll.reset() }
         showHover(at: appKitPoint)
     }
 
@@ -581,25 +596,26 @@ final class ScreenshotManager: ObservableObject {
         for panel in panels { panel.showElementHighlight(panel === hovered ? rect : nil) }
     }
 
-    private func stepHover(delta: Double, continuous: Bool) {
+    private func stepHover(delta: Double, event: NSEvent) {
         guard !hover.candidates.isEmpty, mode.picksElements, !panels.contains(where: \.isDragging) else { return }
-        let steps = hover.scroll.steps(delta: delta, continuous: continuous)
+        if event.phase.contains(.began) { hover.scroll.reset() }
+        let steps = hover.scroll.steps(delta: delta, continuous: event.hasPreciseScrollingDeltas, at: event.timestamp)
         guard steps != 0 else { return }
         let index = ScreenshotElementPicker.index(after: hover.index, steps: steps, count: hover.candidates.count)
         guard index != hover.index else { return }
         hover.index = index
         hover.chosen = index == 0 ? nil : hover.candidates[index]
-        showHover(at: NSEvent.mouseLocation)
+        showHover(at: NSEvent.mouseLocation, animated: true)
     }
 
     /// Only the display under the pointer shows the box: a click capture, like a drag, stays on one display.
-    private func showHover(at appKitPoint: CGPoint) {
+    private func showHover(at appKitPoint: CGPoint, animated: Bool = false) {
         let primaryScreenMaxY = NSScreen.screens.first?.frame.maxY ?? 0
         let rect = hover.current.map {
             ScreenshotWindowPicker.appKitRect(fromDisplaySpace: $0, primaryScreenMaxY: primaryScreenMaxY)
         }
         let hovered = panels.first { NSMouseInRect(appKitPoint, $0.frame, false) }
-        for panel in panels { panel.showElementHighlight(panel === hovered ? rect : nil) }
+        for panel in panels { panel.showElementHighlight(panel === hovered ? rect : nil, animated: animated) }
     }
 
     private func clearHover() {
@@ -628,9 +644,8 @@ final class ScreenshotManager: ObservableObject {
         }
     }
 
-    /// The windows a capture must never target: the selection overlays it is being driven from, and
-    /// the thumbnails and pins earlier captures left on screen. Capture Cat's other windows — Notes
-    /// above all — are ordinary windows the user is entitled to shoot.
+    /// Exclude the selection overlays, thumbnails and pins. CaptureCat's settings and editor
+    /// remain available unless the user hides them during capture.
     private func captureChromeWindowIDs() -> Set<CGWindowID> {
         var ids = Set(panels.map { CGWindowID($0.windowNumber) })
         ids.formUnion(previews.compactMap(\.windowID))
@@ -649,7 +664,9 @@ final class ScreenshotManager: ObservableObject {
             fromScreenLocal: localRect, screenHeight: screen.frame.height)
         lastCaptureRect = localRect.offsetBy(dx: screen.frame.minX, dy: screen.frame.minY)
         if mode == .ocr {
-            recognizeText(in: captureRect, snapshot: snapshot)
+            // Keep the toast on the source display even if the pointer moves during OCR.
+            let anchor = ScreenshotPreviewHUD.anchor(in: screen.visibleFrame)
+            recognizeText(in: captureRect, snapshot: snapshot, feedbackAnchor: anchor)
             return
         }
         let roundedCorners = roundedCorners
@@ -675,7 +692,7 @@ final class ScreenshotManager: ObservableObject {
     /// text lands on the clipboard in their place. Always captured at Retina regardless of the
     /// Resolution setting — recognition accuracy tracks pixel density, and no image is kept, so
     /// honouring a 1x preference here would cost accuracy and save nothing.
-    private func recognizeText(in rect: CGRect, snapshot: ScreenshotSnapshot) {
+    private func recognizeText(in rect: CGRect, snapshot: ScreenshotSnapshot, feedbackAnchor: CGPoint) {
         dismissPanels()
         captureTask = Task { [weak self] in
             guard let self else { return }
@@ -692,17 +709,17 @@ final class ScreenshotManager: ObservableObject {
                 let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !trimmed.isEmpty else {
                     AppLog.info("screenshot", "Text recognition found nothing in the selection.")
-                    finish(.noTextFound)
+                    finish(.noTextFound(at: feedbackAnchor))
                     return
                 }
                 writeTextToPasteboard(trimmed)
                 AppLog.info("screenshot", "Copied \(trimmed.count) recognized character(s).")
-                finish(.textCopied)
+                finish(.textCopied(at: feedbackAnchor))
             } catch {
                 guard !Task.isCancelled else { return }
                 AppLog.error("screenshot", "Text recognition failed: \(error.localizedDescription)")
                 captureTask = nil
-                finish(.failed)
+                finish(.textRecognitionFailed(at: feedbackAnchor))
             }
         }
     }
