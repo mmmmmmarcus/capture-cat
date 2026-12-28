@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  macOS 26+ · Swift 6 · <a href="LICENSE">MIT License</a>
+  Apple silicon · macOS 26+ · Swift 6 · <a href="LICENSE">MIT License</a>
 </p>
 
 ## Install

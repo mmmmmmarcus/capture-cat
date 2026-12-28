@@ -29,7 +29,7 @@ set -euo pipefail
 S=.codex/skills/capture-cat-release/scripts
 DD=$(mktemp -d)
 xcodebuild -project CaptureCat.xcodeproj -scheme CaptureCat -configuration Release \
-  -destination 'generic/platform=macOS' -derivedDataPath "$DD" ONLY_ACTIVE_ARCH=NO build
+  -destination 'generic/platform=macOS' -derivedDataPath "$DD" ARCHS=arm64 build
 APP="$DD/Build/Products/Release/CaptureCat.app"
 bash "$S/check-app.sh" "$APP"
 ```
@@ -37,6 +37,8 @@ bash "$S/check-app.sh" "$APP"
 Compare version and build with project.yml and inspect lipo -archs. For local installation stage with ditto, gracefully quit the installed CaptureCat, move the old bundle to a unique backup under build/, then replace /Applications/CaptureCat.app. Restore the backup on failure. Open the exact path, rerun check-app.sh, compare bundle contents and verify the running executable path. Preserve preferences and TCC. Report which manual checks were performed.
 
 ## Sign, package and publish
+
+CaptureCat supports Apple silicon only. Before notarization, run `bash "$S/sign-release.sh" "$APP" "$IDENTITY"` with the Developer ID Application identity hash for Q9MD524YL5. This removes Intel slices from embedded Sparkle helpers and signs the distribution build. Use the dedicated Sparkle account `CaptureCat` and verify the appcast hardware requirement is arm64 on macOS 26.
 
 1. Zip the signed app with ditto -c -k --keepParent. Submit via xcrun notarytool submit with --keychain-profile and --wait. Require Accepted, staple the app and run `bash "$S/check-app.sh" "$APP" --publish`. Check embedded feed and key against the prior trusted build. Verify no unintended project changes.
 2. Stage the stapled app with ditto and an Applications symlink in an empty folder. Use hdiutil create -srcfolder with APFS and UDZO to produce CaptureCat-<version>.dmg. Sign with the same Developer ID Application identity and timestamp. Notarize, require Accepted, staple and validate the DMG. Mount read-only, repeat app checks, then detach. Record SHA-256. Never change the DMG after signing it for Sparkle.

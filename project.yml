@@ -27,6 +27,7 @@ targets:
         SURequireSignedFeed: true
         SURequireFeedBundleIdentifier: true
     settings:
+      ARCHS: arm64
       PRODUCT_NAME: CaptureCat
       ASSETCATALOG_COMPILER_APPICON_NAME: CaptureCat
       PRODUCT_BUNDLE_IDENTIFIER: com.marcusfei.InspectShooter
