@@ -68,5 +68,11 @@ struct Integration {
         keys.unregister(id: "fixture")
         precondition(!keys.claims(key))
         print("PASS  preferences, TIFF round trip, shortcut coding and Carbon registration")
+        precondition(Onboarding.launchStep(completed: false, started: false, permissionsGranted: false) == .welcome)
+        precondition(Onboarding.launchStep(completed: false, started: true, permissionsGranted: false) == .permissions)
+        precondition(Onboarding.launchStep(completed: false, started: true, permissionsGranted: true) == .shortcut)
+        precondition(Onboarding.launchStep(completed: false, started: false, permissionsGranted: true) == nil)
+        precondition(Onboarding.launchStep(completed: true, started: true, permissionsGranted: false) == nil)
+        print("PASS  setup greets new users, resumes after a relaunch and skips upgraders")
     }
 }

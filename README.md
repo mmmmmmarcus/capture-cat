@@ -4,7 +4,7 @@
 </h1>
 
 <p align="center">
-  A native screenshot tool for macOS. Press ⌥Z to capture an element, measure spacing, or copy text.
+  Screenshots that work like Inspect Element. Hover over anything on your Mac to highlight it, then click to capture it.
 </p>
 
 <p align="center">

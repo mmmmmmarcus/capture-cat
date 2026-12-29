@@ -2,9 +2,25 @@ import SwiftUI
 
 struct ScreenshotSettingsView: View {
     @ObservedObject private var screenshot = AppCore.shared.screenshot
+    @ObservedObject private var core = AppCore.shared
 
     var body: some View {
         Form {
+            Section {
+                Toggle("Show in Menu Bar", isOn: $core.showsMenuBarIcon)
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+                Toggle("Show in Dock", isOn: $core.showsDockIcon)
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+            } header: {
+                Text("General")
+            } footer: {
+                if !core.showsMenuBarIcon && !core.showsDockIcon {
+                    Text("With both off, open CaptureCat again from Launchpad or Spotlight to get back to Settings.")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
             Section("Shortcut") { ShortcutRecorder() }
             Section("Capture") {
                 LabeledContent("Rounded Corners") {

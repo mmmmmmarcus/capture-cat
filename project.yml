@@ -3,6 +3,9 @@ packages:
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
     exactVersion: 2.11.1
+  Permiso:
+    url: https://github.com/zats/permiso
+    revision: 77afe0eb5251d6da8756aac1b24e3c01c1433f87
 targets:
   CaptureCat:
     type: application
@@ -14,6 +17,7 @@ targets:
         buildPhase: resources
     dependencies:
       - package: Sparkle
+      - package: Permiso
     info:
       path: Config/Info.plist
       properties:
@@ -32,8 +36,8 @@ targets:
       ASSETCATALOG_COMPILER_APPICON_NAME: CaptureCat
       PRODUCT_BUNDLE_IDENTIFIER: com.marcusfei.InspectShooter
       SWIFT_VERSION: "6.0"
-      MARKETING_VERSION: "1.0"
-      CURRENT_PROJECT_VERSION: 2
+      MARKETING_VERSION: "1.0.1"
+      CURRENT_PROJECT_VERSION: 3
       DEVELOPMENT_TEAM: Q9MD524YL5
       CODE_SIGN_STYLE: Manual
       CODE_SIGN_IDENTITY: Developer ID Application

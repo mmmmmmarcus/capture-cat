@@ -47,6 +47,8 @@ CaptureCat copies the screenshot immediately. Press **⌘V** to paste it. While 
 
 Open **Settings…** from the cat menu to change the shortcut, OCR language, or thumbnail duration (1–60 seconds). You can hide desktop icons and CaptureCat windows in screenshots, toggle rounded corners and window shadows, choose Retina or 1× resolution, and save as PNG or JPG.
 
+Under **General**, choose whether CaptureCat appears in the menu bar, the Dock, or neither. Opening CaptureCat again while it runs always brings Settings forward, so the app stays reachable with both turned off. To walk through setup again, choose **Help → Replay Onboarding** from the cat menu.
+
 On first launch, CaptureCat imports compatible capture settings and the shortcut from Spotter if available. The apps keep separate settings afterward. If **⌥Z** does nothing, check your shortcut and [permissions](../README.md#install). Restart CaptureCat if macOS asks.
 
 ## Build from source

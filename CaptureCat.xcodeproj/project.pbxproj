@@ -25,10 +25,12 @@
 		6BFE4BCC4D0797D971D2AB42 /* CaptureCat.icon in Resources */ = {isa = PBXBuildFile; fileRef = 5F736B9FA196E9257D67754C /* CaptureCat.icon */; };
 		6CD46BD670A582806784F989 /* KeyShortcut.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9DC064DBD60B38DB0B307D2 /* KeyShortcut.swift */; };
 		74E4A15C4954B473242C3FD4 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 037D2968756543AA14F03C01 /* Assets.xcassets */; };
+		779EC563D3CAA2B2E142615D /* Onboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9BD20F33A2ECF402B137E38 /* Onboarding.swift */; };
 		851071955AD1976AC836CD48 /* ScreenshotPinWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06767503313A3ED2F4A75381 /* ScreenshotPinWindow.swift */; };
 		8DBC56A4CB9E08096B4550E7 /* ScreenshotPointerCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D2BD30048CF52F9EC3698BF /* ScreenshotPointerCapture.swift */; };
 		A0846CCE884445E81854E8EF /* ScreenshotTextRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DBEF97654938C54E96C7D9F /* ScreenshotTextRecognizer.swift */; };
 		B20B277124CFA921D31EB537 /* ScreenshotCursor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 968632A4E3D98367262394A1 /* ScreenshotCursor.swift */; };
+		BAC39E87041FAA528F0E53E4 /* Permiso in Frameworks */ = {isa = PBXBuildFile; productRef = 87423369EC9DAAA9C22058C5 /* Permiso */; };
 		BE2D1F4B14144CEAA8DE4EC6 /* ScreenshotWindowPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23A0BCF8E8AC2C2608CAFCD6 /* ScreenshotWindowPicker.swift */; };
 		CA04A1CF7DFBF9F7A0C90735 /* HotKeyCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CAC6AF494C08D1A53BDA389 /* HotKeyCenter.swift */; };
 		CC1E6469EEC981A8013C86C2 /* ScreenshotFileName.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42CBDBBED12CFD74884A10E9 /* ScreenshotFileName.swift */; };
@@ -72,6 +74,7 @@
 		A6F0D7531694258F9061B174 /* ScreenshotEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotEditorView.swift; sourceTree = "<group>"; };
 		A9F721AB01A55FF7A723FA75 /* CaptureCat.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CaptureCat.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		ADA39DB5FF60E8108A0E73A8 /* ScreenshotAnnotation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotAnnotation.swift; sourceTree = "<group>"; };
+		B9BD20F33A2ECF402B137E38 /* Onboarding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Onboarding.swift; sourceTree = "<group>"; };
 		C66DF9F46FE9A506DD9E5212 /* AppLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLog.swift; sourceTree = "<group>"; };
 		C9DC064DBD60B38DB0B307D2 /* KeyShortcut.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyShortcut.swift; sourceTree = "<group>"; };
 		CAC93D98BF5346D5FAEAA443 /* NotificationToken.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationToken.swift; sourceTree = "<group>"; };
@@ -88,6 +91,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				4E6934A88E35AC631260A011 /* Sparkle in Frameworks */,
+				BAC39E87041FAA528F0E53E4 /* Permiso in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -149,6 +153,7 @@
 				8CAC6AF494C08D1A53BDA389 /* HotKeyCenter.swift */,
 				C9DC064DBD60B38DB0B307D2 /* KeyShortcut.swift */,
 				CAC93D98BF5346D5FAEAA443 /* NotificationToken.swift */,
+				B9BD20F33A2ECF402B137E38 /* Onboarding.swift */,
 				20BEBE737408926CCC150621 /* PanelHosting.swift */,
 				FD327AD7B01140678F2EB449 /* Permissions.swift */,
 				59B585E0F09DD6A87B143C08 /* Sparkle-LICENSE.txt */,
@@ -159,7 +164,7 @@
 			path = Sources;
 			sourceTree = "<group>";
 		};
-		"TEMP_5B5B193B-24AD-4DB2-BA58-1A269CCAF45A" /* .claude */ = {
+		"TEMP_FEEE2761-E3DB-48F6-AF3B-199E39C85DCE" /* .claude */ = {
 			isa = PBXGroup;
 			children = (
 			);
@@ -184,6 +189,7 @@
 			name = CaptureCat;
 			packageProductDependencies = (
 				0F4D66CB2CB7CE64088B3842 /* Sparkle */,
+				87423369EC9DAAA9C22058C5 /* Permiso */,
 			);
 			productName = CaptureCat;
 			productReference = A9F721AB01A55FF7A723FA75 /* CaptureCat.app */;
@@ -214,6 +220,7 @@
 			mainGroup = 89E3BBED1ED5309495791619;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				D098A400BB132B44873CE804 /* XCRemoteSwiftPackageReference "permiso" */,
 				3A336529C4548018481F39F5 /* XCRemoteSwiftPackageReference "Sparkle" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -252,6 +259,7 @@
 				CA04A1CF7DFBF9F7A0C90735 /* HotKeyCenter.swift in Sources */,
 				6CD46BD670A582806784F989 /* KeyShortcut.swift in Sources */,
 				E9BAB8084BD8E74AD7687DF8 /* NotificationToken.swift in Sources */,
+				779EC563D3CAA2B2E142615D /* Onboarding.swift in Sources */,
 				3FE763914D092B338A1CE754 /* PanelHosting.swift in Sources */,
 				16452972372A551CEA02839D /* Permissions.swift in Sources */,
 				E8F2A68038383640AD5C79E8 /* ScreenshotAnnotation.swift in Sources */,
@@ -289,7 +297,7 @@
 				CODE_SIGN_IDENTITY = "Developer ID Application";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = Q9MD524YL5;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = Config/Info.plist;
@@ -298,7 +306,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.marcusfei.InspectShooter;
 				PRODUCT_NAME = CaptureCat;
 				SDKROOT = macosx;
@@ -431,7 +439,7 @@
 				CODE_SIGN_IDENTITY = "Developer ID Application";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = Q9MD524YL5;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = Config/Info.plist;
@@ -440,7 +448,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.marcusfei.InspectShooter;
 				PRODUCT_NAME = CaptureCat;
 				SDKROOT = macosx;
@@ -480,6 +488,14 @@
 				version = 2.11.1;
 			};
 		};
+		D098A400BB132B44873CE804 /* XCRemoteSwiftPackageReference "permiso" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/zats/permiso";
+			requirement = {
+				kind = revision;
+				revision = 77afe0eb5251d6da8756aac1b24e3c01c1433f87;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -487,6 +503,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 3A336529C4548018481F39F5 /* XCRemoteSwiftPackageReference "Sparkle" */;
 			productName = Sparkle;
+		};
+		87423369EC9DAAA9C22058C5 /* Permiso */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D098A400BB132B44873CE804 /* XCRemoteSwiftPackageReference "permiso" */;
+			productName = Permiso;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

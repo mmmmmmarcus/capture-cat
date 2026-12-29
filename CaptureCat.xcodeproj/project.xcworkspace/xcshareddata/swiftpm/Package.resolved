@@ -1,6 +1,14 @@
 {
-  "originHash" : "e721da7f9826abdffcb6185e886155efa2514bd6234475f1afa893e29eb258d6",
+  "originHash" : "a204fdd48da459ebfa9747e0fc62cd6f6a6b2f1e13ddcef5997b3d6fc8ceab18",
   "pins" : [
+    {
+      "identity" : "permiso",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/zats/permiso",
+      "state" : {
+        "revision" : "77afe0eb5251d6da8756aac1b24e3c01c1433f87"
+      }
+    },
     {
       "identity" : "sparkle",
       "kind" : "remoteSourceControl",

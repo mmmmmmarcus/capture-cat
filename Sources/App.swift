@@ -9,11 +9,12 @@ import Sparkle
 @main
 #endif
 @MainActor
-final class AppCore: NSObject, NSApplicationDelegate, ObservableObject {
+final class AppCore: NSObject, NSApplicationDelegate, NSMenuDelegate, ObservableObject {
     static let shared = AppCore()
     let hotKeys = HotKeyCenter()
     lazy var screenshot = ScreenshotManager(hotKeys: hotKeys)
     let hud = Feedback()
+    let onboarding = Onboarding()
     var editor: NSWindow?
     var preferences: NSWindow?
     private var item: NSStatusItem?
@@ -23,11 +24,33 @@ final class AppCore: NSObject, NSApplicationDelegate, ObservableObject {
     #endif
     @Published var shortcut = KeyShortcut(carbonKeyCode: kVK_ANSI_Z, carbonModifiers: optionKey)
     @Published var conflict = false
+    /// Both may be off: opening CaptureCat again brings Settings back, so the app stays reachable.
+    @Published var showsMenuBarIcon = true {
+        didSet {
+            UserDefaults.standard.set(showsMenuBarIcon, forKey: Self.menuBarKey)
+            item?.isVisible = showsMenuBarIcon
+        }
+    }
+    @Published var showsDockIcon = false {
+        didSet {
+            UserDefaults.standard.set(showsDockIcon, forKey: Self.dockKey)
+            guard showsDockIcon != oldValue else { return }
+            let front = NSApp.windows.filter { $0.isVisible && $0.level == .normal }
+            NSApp.setActivationPolicy(showsDockIcon ? .regular : .accessory)
+            // Leaving the Dock hides the app's windows; put back the ones that were open.
+            DispatchQueue.main.async {
+                NSApp.activate()
+                for window in front.reversed() { window.makeKeyAndOrderFront(nil) }
+            }
+        }
+    }
+    static let menuBarKey = "shows-menu-bar-icon"
+    static let dockKey = "shows-dock-icon"
 
     static func main() {
         let app = NSApplication.shared
         app.delegate = shared
-        app.setActivationPolicy(.accessory)
+        app.setActivationPolicy(UserDefaults.standard.bool(forKey: dockKey) ? .regular : .accessory)
         app.run()
     }
 
@@ -50,6 +73,9 @@ final class AppCore: NSObject, NSApplicationDelegate, ObservableObject {
            let valid = KeyShortcut(keyCode: value.carbonKeyCode, modifierFlags: value.modifierFlags) {
             shortcut = valid
         }
+        showsDockIcon = defaults.bool(forKey: Self.dockKey)
+        showsMenuBarIcon = defaults.object(forKey: Self.menuBarKey) as? Bool ?? true
+        NSApp.mainMenu = Self.mainMenu(target: self)
         let status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item = status
         status.button?.image = NSImage(named: "MenuBarCat")
@@ -61,10 +87,68 @@ final class AppCore: NSObject, NSApplicationDelegate, ObservableObject {
         menu.addItem(withTitle: "Check for Updates…",
                      action: #selector(SPUStandardUpdaterController.checkForUpdates(_:)), keyEquivalent: "").target = updater
         #endif
+        menu.addItem(withTitle: "Help", action: nil, keyEquivalent: "").submenu = helpMenu()
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit CaptureCat", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         status.menu = menu
+        status.isVisible = showsMenuBarIcon
         bind(shortcut)
+        // Someone who opened the app themselves gets a window to prove it worked; a login launch stays quiet.
+        let event = NSAppleEventManager.shared().currentAppleEvent
+        let atLogin = event?.eventID == kAEOpenApplication
+            && event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
+        if !onboarding.launch(), !atLogin { settings() }
+    }
+
+    /// Opening CaptureCat while it runs, from Launchpad, Spotlight, Finder or the Dock.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        if onboarding.completed { settings() } else { onboarding.show() }
+        return false
+    }
+
+    /// Only on screen with the Dock icon, but its key equivalents work either way.
+    private static func mainMenu(target: AppCore) -> NSMenu {
+        let main = NSMenu()
+        let app = NSMenu()
+        app.addItem(withTitle: "Settings…", action: #selector(settings), keyEquivalent: ",").target = target
+        app.addItem(.separator())
+        app.addItem(withTitle: "Hide CaptureCat", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        app.addItem(withTitle: "Quit CaptureCat", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let edit = NSMenu(title: "Edit")
+        edit.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        let window = NSMenu(title: "Window")
+        window.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        window.addItem(withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        let help = target.helpMenu()
+        for menu in [app, edit, window, help] {
+            main.addItem(withTitle: menu.title, action: nil, keyEquivalent: "").submenu = menu
+        }
+        NSApp.helpMenu = help
+        return main
+    }
+
+    /// One for the menu bar's Help and one for the cat menu, which is the only place most people see it.
+    private func helpMenu() -> NSMenu {
+        let help = NSMenu(title: "Help")
+        help.addItem(withTitle: "Quick Guide…", action: #selector(guide), keyEquivalent: "").target = self
+        help.addItem(withTitle: "Replay Onboarding", action: #selector(replayOnboarding), keyEquivalent: "").target = self
+        help.delegate = self
+        return help
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.items.first?.title = onboarding.completed ? "Quick Guide…" : "Finish Setup…"
+    }
+
+    @objc private func replayOnboarding() {
+        onboarding.replay()
+    }
+
+    @objc private func guide() {
+        onboarding.show()
     }
 
     func bind(_ value: KeyShortcut) {
@@ -82,7 +166,7 @@ final class AppCore: NSObject, NSApplicationDelegate, ObservableObject {
     @objc private func settings() {
         if preferences == nil {
             let window = NSWindow(contentViewController: NSHostingController(rootView:
-                ScreenshotSettingsView().frame(width: 460, height: 580)))
+                ScreenshotSettingsView().frame(width: 460, height: 640)))
             window.title = "CaptureCat"
             window.styleMask = [.titled, .closable]
             window.isReleasedWhenClosed = false
@@ -96,10 +180,11 @@ final class AppCore: NSObject, NSApplicationDelegate, ObservableObject {
 
 struct ShortcutRecorder: View {
     @ObservedObject var core = AppCore.shared
+    var title = "Capture Screenshot"
     @State private var monitor: Any?
 
     var body: some View {
-        LabeledContent(core.conflict ? "Shortcut unavailable" : "Capture Screenshot") {
+        LabeledContent(core.conflict && title == "Capture Screenshot" ? "Shortcut unavailable" : title) {
             Button(monitor == nil ? core.shortcut.keycaps.joined() : "Press shortcut…") {
                 guard monitor == nil else { stop(); return }
                 core.hotKeys.isPaused = true

@@ -74,6 +74,12 @@ extension AppCore {
             return
         }
         AppLog.info("screenshot", "Capture request reached AppCore.")
+        // Asking here, before the selection opens, keeps macOS's own prompts from landing mid-capture.
+        guard onboarding.readyToCapture() else {
+            AppLog.info("screenshot", "Capture deferred to setup; a permission is missing.")
+            onboarding.show(.permissions)
+            return
+        }
         // CaptureCat's own windows only get out of the way when the user asks for it.
         if screenshot.hidesAppWindows {
             editor?.orderOut(nil)
@@ -84,6 +90,7 @@ extension AppCore {
             guard let self else { return }
             switch result {
             case .copied:
+                onboarding.captureSucceeded()
                 showScreenshotPreview(from: screenshot.lastCaptureRect)
             case .textCopied(let anchor):
                 hud.show(title: "Text Copied", symbol: "text.viewfinder", bottomCenter: anchor)
@@ -94,9 +101,10 @@ extension AppCore {
             case .textRecognitionFailed(let anchor):
                 hud.show(title: "Screenshot Failed", symbol: "exclamationmark.triangle", isNoOp: true, bottomCenter: anchor)
             case .permissionRequired:
-                hud.show(title: "Allow Screen Recording", symbol: "lock.shield", isNoOp: true)
+                onboarding.screenRecordingWasRefused()
+                onboarding.show(.permissions)
             case .accessibilityRequired:
-                hud.show(title: "Allow Accessibility", symbol: "lock.shield", isNoOp: true)
+                onboarding.show(.permissions)
             case .failed:
                 hud.show(title: "Screenshot Failed", symbol: "exclamationmark.triangle", isNoOp: true)
             case .cancelled:
