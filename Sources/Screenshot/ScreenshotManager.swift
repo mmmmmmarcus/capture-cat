@@ -75,6 +75,14 @@ final class ScreenshotManager: ObservableObject {
     private var captureTask: Task<Void, Never>?
     private var previousCursor: NSCursor?
     private var mode: ScreenshotCaptureMode = .screenshot
+    /// Element frames for CaptureCat's own windows, leaf first in display space. Accessibility cannot
+    /// be asked about the calling process, so a window that wants per-element hover supplies them here.
+    var ownElements: ((CGPoint) -> [ScreenshotElementNode])?
+    /// Extra CaptureCat windows that hover picking must look through, such as a floating hint.
+    var extraChromeWindowIDs: (() -> Set<CGWindowID>)?
+    /// Fires when Inspect has moved from the element it started on to a different one.
+    var onInspectMeasured: (() -> Void)?
+    private var inspectAnchor: CGRect?
     private var selectionStartedAt: Date?
     /// Recorded when the selection opens, before any overlay can take the frontmost app's place.
     private var captureSource: (name: String?, bundleID: String?)?
@@ -533,7 +541,10 @@ final class ScreenshotManager: ObservableObject {
             panel.apply(mode: mode, measureFrom: anchor)
         }
         // Preserve the level selected by scrolling until the pointer actually moves.
-        if mode == .inspect { return }
+        if mode == .inspect {
+            inspectAnchor = hover.current
+            return
+        }
         hover.candidates = []
         updateHover(at: NSEvent.mouseLocation)
     }
@@ -555,7 +566,8 @@ final class ScreenshotManager: ObservableObject {
         else { return clearHover() }
         // Only offer the whole window over CaptureCat's settings and editor. See inspectsAccessibility.
         guard ScreenshotElementPicker.inspectsAccessibility(ofOwner: window.ownerPID, selfPID: getpid()) else {
-            return applyHover(chain: [], point: point, window: window, appKitPoint: appKitPoint)
+            return applyHover(
+                chain: ownElements?(point) ?? [], point: point, window: window, appKitPoint: appKitPoint)
         }
         hover.inFlight = true
         let generation = hover.generation
@@ -582,6 +594,10 @@ final class ScreenshotManager: ObservableObject {
         hover.index = ScreenshotElementPicker.retainedIndex(previous: hover.chosen, in: candidates)
         if hover.index == 0 { hover.chosen = nil }
         if hover.current != previous { hover.scroll.reset() }
+        if mode == .inspect, let current = hover.current, let inspectAnchor,
+            !ScreenshotElementPicker.isSameBox(current, inspectAnchor) {
+            onInspectMeasured?()
+        }
         showHover(at: appKitPoint)
     }
 
@@ -650,6 +666,7 @@ final class ScreenshotManager: ObservableObject {
         var ids = Set(panels.map { CGWindowID($0.windowNumber) })
         ids.formUnion(previews.compactMap(\.windowID))
         ids.formUnion(pins.compactMap(\.windowID))
+        if let extraChromeWindowIDs { ids.formUnion(extraChromeWindowIDs()) }
         return ids
     }
 

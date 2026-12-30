@@ -29,6 +29,13 @@ final class AppCore: NSObject, NSApplicationDelegate, NSMenuDelegate, Observable
         didSet {
             UserDefaults.standard.set(showsMenuBarIcon, forKey: Self.menuBarKey)
             item?.isVisible = showsMenuBarIcon
+            routeNotifications()
+        }
+    }
+    @Published var notificationStyle = NotificationStyle.toast {
+        didSet {
+            UserDefaults.standard.set(notificationStyle.rawValue, forKey: Self.notificationStyleKey)
+            routeNotifications()
         }
     }
     @Published var showsDockIcon = false {
@@ -46,6 +53,7 @@ final class AppCore: NSObject, NSApplicationDelegate, NSMenuDelegate, Observable
     }
     static let menuBarKey = "shows-menu-bar-icon"
     static let dockKey = "shows-dock-icon"
+    static let notificationStyleKey = "notification-style"
 
     static func main() {
         let app = NSApplication.shared
@@ -92,12 +100,22 @@ final class AppCore: NSObject, NSApplicationDelegate, NSMenuDelegate, Observable
         menu.addItem(withTitle: "Quit CaptureCat", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         status.menu = menu
         status.isVisible = showsMenuBarIcon
+        notificationStyle = defaults.string(forKey: Self.notificationStyleKey)
+            .flatMap(NotificationStyle.init(rawValue:)) ?? .toast
+        screenshot.ownElements = { [onboarding] in onboarding.elements(at: $0) }
+        screenshot.extraChromeWindowIDs = { [onboarding] in onboarding.chromeWindowIDs }
+        screenshot.onInspectMeasured = { [onboarding] in onboarding.inspectMeasured() }
         bind(shortcut)
         // Someone who opened the app themselves gets a window to prove it worked; a login launch stays quiet.
         let event = NSAppleEventManager.shared().currentAppleEvent
         let atLogin = event?.eventID == kAEOpenApplication
             && event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
         if !onboarding.launch(), !atLogin { settings() }
+    }
+
+    /// Without the cat in the menu bar there is nowhere to put the words, so toasts take over.
+    private func routeNotifications() {
+        hud.statusItem = notificationStyle == .menuBar && showsMenuBarIcon ? item : nil
     }
 
     /// Opening CaptureCat while it runs, from Launchpad, Spotlight, Finder or the Dock.
@@ -133,22 +151,17 @@ final class AppCore: NSObject, NSApplicationDelegate, NSMenuDelegate, Observable
     /// One for the menu bar's Help and one for the cat menu, which is the only place most people see it.
     private func helpMenu() -> NSMenu {
         let help = NSMenu(title: "Help")
-        help.addItem(withTitle: "Quick Guide…", action: #selector(guide), keyEquivalent: "").target = self
-        help.addItem(withTitle: "Replay Onboarding", action: #selector(replayOnboarding), keyEquivalent: "").target = self
+        help.addItem(withTitle: "Replay Onboarding", action: #selector(guide), keyEquivalent: "").target = self
         help.delegate = self
         return help
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
-        menu.items.first?.title = onboarding.completed ? "Quick Guide…" : "Finish Setup…"
-    }
-
-    @objc private func replayOnboarding() {
-        onboarding.replay()
+        menu.items.first?.title = onboarding.completed ? "Replay Onboarding" : "Finish Setup…"
     }
 
     @objc private func guide() {
-        onboarding.show()
+        if onboarding.completed { onboarding.replay() } else { onboarding.show() }
     }
 
     func bind(_ value: KeyShortcut) {
@@ -210,24 +223,65 @@ struct ShortcutRecorder: View {
     }
 }
 
+enum NotificationStyle: String, CaseIterable, Identifiable {
+    case toast, menuBar
+    var id: Self { self }
+    var title: String {
+        switch self {
+        case .toast: "Toast"
+        case .menuBar: "Menu Bar"
+        }
+    }
+}
+
 @MainActor
 final class Feedback {
     static let anchoredPadding: CGFloat = 16
     private var panel: NSPanel?
-    func hide() { panel?.orderOut(nil); panel = nil }
+    private var dismissal: Task<Void, Never>?
+    /// When set, messages appear as words beside this item's icon instead of as toasts.
+    var statusItem: NSStatusItem? { willSet { hide() } }
 
-    func show(title: String, symbol: String, isNoOp: Bool = false, bottomCenter: CGPoint? = nil) {
-        hide()
-        let window = Self.makePanel(title: title, symbol: symbol, bottomCenter: bottomCenter)
-        window.orderFrontRegardless()
-        panel = window
-        DispatchQueue.main.asyncAfter(deadline: .now() + (isNoOp ? 3 : 1.5)) { [weak window] in window?.orderOut(nil) }
+    func hide() {
+        dismissal?.cancel()
+        panel?.orderOut(nil)
+        panel = nil
+        guard let statusItem, let button = statusItem.button, !button.title.isEmpty else { return }
+        button.title = ""
+        button.imagePosition = .imageOnly
+        statusItem.length = NSStatusItem.squareLength
     }
 
-    static func makePanel(title: String, symbol: String, bottomCenter: CGPoint?) -> NSPanel {
+    /// A toast sits just above the Dock, on the thumbnail baseline. Without an explicit anchor it
+    /// uses the display under the pointer. `short` is the wording for the menu bar, where room is tight.
+    func show(title: String, short: String? = nil, symbol: String, isNoOp: Bool = false, bottomCenter: CGPoint? = nil) {
+        hide()
+        if let statusItem, let button = statusItem.button {
+            button.title = short ?? title
+            button.imagePosition = .imageLeading
+            statusItem.length = NSStatusItem.variableLength
+        } else {
+            showToast(title: title, symbol: symbol, bottomCenter: bottomCenter)
+        }
+        dismissal = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(isNoOp ? 3 : 1.5))
+            guard !Task.isCancelled else { return }
+            self?.hide()
+        }
+    }
+
+    private func showToast(title: String, symbol: String, bottomCenter: CGPoint?) {
+        let screen = NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? NSScreen.main
+        guard let anchor = bottomCenter ?? screen.map({ ScreenshotPreviewHUD.anchor(in: $0.visibleFrame) }) else { return }
+        let window = Self.makePanel(title: title, symbol: symbol, bottomCenter: anchor)
+        window.orderFrontRegardless()
+        panel = window
+    }
+
+    static func makePanel(title: String, symbol: String, bottomCenter: CGPoint) -> NSPanel {
         let view = NSHostingView(rootView: Label(title, systemImage: symbol)
             .padding().glassEffect()
-            .padding(.all, bottomCenter == nil ? nil : anchoredPadding).fixedSize())
+            .padding(.all, anchoredPadding).fixedSize())
         let window = NSPanel(contentRect: CGRect(origin: .zero, size: view.fittingSize),
                              styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         window.isOpaque = false
@@ -235,14 +289,10 @@ final class Feedback {
         window.level = .statusBar
         window.ignoresMouseEvents = true
         PanelHosting.install(view, in: window)
-        if let bottomCenter {
-            window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
-            window.setFrameOrigin(CGPoint(
-                x: (bottomCenter.x - window.frame.width / 2).rounded(),
-                y: (bottomCenter.y - anchoredPadding).rounded()))
-        } else {
-            window.center()
-        }
+        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+        window.setFrameOrigin(CGPoint(
+            x: (bottomCenter.x - window.frame.width / 2).rounded(),
+            y: (bottomCenter.y - anchoredPadding).rounded()))
         return window
     }
 }

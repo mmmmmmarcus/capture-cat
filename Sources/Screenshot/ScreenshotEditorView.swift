@@ -556,7 +556,7 @@ struct ScreenshotEditorView: View {
                 return
             }
             model.isExporting = false
-            core.hud.show(title: "Screenshot Copied", symbol: "checkmark.circle")
+            core.hud.show(title: "Screenshot Copied", short: "Copied", symbol: "checkmark.circle")
             core.editor?.close()
         }
     }
@@ -588,7 +588,7 @@ struct ScreenshotEditorView: View {
             guard panel.runModal() == .OK, let url = panel.url else { return }
             do {
                 try encoded.write(to: url)
-                core.hud.show(title: "Screenshot Saved", symbol: "checkmark.circle")
+                core.hud.show(title: "Screenshot Saved", short: "Saved", symbol: "checkmark.circle")
             } catch {
                 AppLog.error("screenshot", "Saving failed: \(error.localizedDescription)")
                 core.hud.show(

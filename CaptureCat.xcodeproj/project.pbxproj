@@ -24,6 +24,7 @@
 		68CA59F9CD7C0F5DA6B72DDB /* ScreenshotGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 472B88B585215AEC5EF6E71B /* ScreenshotGeometry.swift */; };
 		6BFE4BCC4D0797D971D2AB42 /* CaptureCat.icon in Resources */ = {isa = PBXBuildFile; fileRef = 5F736B9FA196E9257D67754C /* CaptureCat.icon */; };
 		6CD46BD670A582806784F989 /* KeyShortcut.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9DC064DBD60B38DB0B307D2 /* KeyShortcut.swift */; };
+		72D3004946F2413AB73AA7D5 /* OnboardingArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3041A8E9EEF0F9463A87A7AE /* OnboardingArt.swift */; };
 		74E4A15C4954B473242C3FD4 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 037D2968756543AA14F03C01 /* Assets.xcassets */; };
 		779EC563D3CAA2B2E142615D /* Onboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9BD20F33A2ECF402B137E38 /* Onboarding.swift */; };
 		851071955AD1976AC836CD48 /* ScreenshotPinWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06767503313A3ED2F4A75381 /* ScreenshotPinWindow.swift */; };
@@ -37,6 +38,7 @@
 		CC2E9C83CB5A289D3CF10BC3 /* ScreenshotElementPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17FC696519E5E40AEFDEF25A /* ScreenshotElementPicker.swift */; };
 		DB40DF4A966AE7A9F81B3DFB /* ScreenshotManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = F60B7F33AB578CEB62004A41 /* ScreenshotManager.swift */; };
 		DEFB035015C345B475108CD0 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = D76B8249C7DB7A13EF72B0EA /* App.swift */; };
+		E7EB3E0AB898FF86EE012D68 /* OnboardingViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB22ACD9D2134E8AA4F4600E /* OnboardingViews.swift */; };
 		E8F2A68038383640AD5C79E8 /* ScreenshotAnnotation.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADA39DB5FF60E8108A0E73A8 /* ScreenshotAnnotation.swift */; };
 		E9BAB8084BD8E74AD7687DF8 /* NotificationToken.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAC93D98BF5346D5FAEAA443 /* NotificationToken.swift */; };
 		EC497A71C58B42306C17E841 /* Capso-BSL-1.1.txt in Resources */ = {isa = PBXBuildFile; fileRef = 7F5E280EDB059624E98A72E8 /* Capso-BSL-1.1.txt */; };
@@ -56,6 +58,7 @@
 		20BEBE737408926CCC150621 /* PanelHosting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelHosting.swift; sourceTree = "<group>"; };
 		23A0BCF8E8AC2C2608CAFCD6 /* ScreenshotWindowPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotWindowPicker.swift; sourceTree = "<group>"; };
 		2EBDC5CF107FC298F1CE1D39 /* VisualEffectView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisualEffectView.swift; sourceTree = "<group>"; };
+		3041A8E9EEF0F9463A87A7AE /* OnboardingArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingArt.swift; sourceTree = "<group>"; };
 		42CBDBBED12CFD74884A10E9 /* ScreenshotFileName.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotFileName.swift; sourceTree = "<group>"; };
 		472B88B585215AEC5EF6E71B /* ScreenshotGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotGeometry.swift; sourceTree = "<group>"; };
 		53AC6DFF36CD40C19D3AF7AF /* Capture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Capture.swift; sourceTree = "<group>"; };
@@ -81,6 +84,7 @@
 		D76B8249C7DB7A13EF72B0EA /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
 		F60B7F33AB578CEB62004A41 /* ScreenshotManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotManager.swift; sourceTree = "<group>"; };
 		F80E2561523FB5BF9CC612B2 /* ScreenshotColorSampler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotColorSampler.swift; sourceTree = "<group>"; };
+		FB22ACD9D2134E8AA4F4600E /* OnboardingViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingViews.swift; sourceTree = "<group>"; };
 		FD327AD7B01140678F2EB449 /* Permissions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Permissions.swift; sourceTree = "<group>"; };
 		FED2CA5A0C648F7F014CE473 /* ScreenshotPreviewHUD.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotPreviewHUD.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -154,6 +158,8 @@
 				C9DC064DBD60B38DB0B307D2 /* KeyShortcut.swift */,
 				CAC93D98BF5346D5FAEAA443 /* NotificationToken.swift */,
 				B9BD20F33A2ECF402B137E38 /* Onboarding.swift */,
+				3041A8E9EEF0F9463A87A7AE /* OnboardingArt.swift */,
+				FB22ACD9D2134E8AA4F4600E /* OnboardingViews.swift */,
 				20BEBE737408926CCC150621 /* PanelHosting.swift */,
 				FD327AD7B01140678F2EB449 /* Permissions.swift */,
 				59B585E0F09DD6A87B143C08 /* Sparkle-LICENSE.txt */,
@@ -164,7 +170,7 @@
 			path = Sources;
 			sourceTree = "<group>";
 		};
-		"TEMP_FEEE2761-E3DB-48F6-AF3B-199E39C85DCE" /* .claude */ = {
+		"TEMP_501F9C0F-2BC9-4D8A-AE79-28F65726BB89" /* .claude */ = {
 			isa = PBXGroup;
 			children = (
 			);
@@ -260,6 +266,8 @@
 				6CD46BD670A582806784F989 /* KeyShortcut.swift in Sources */,
 				E9BAB8084BD8E74AD7687DF8 /* NotificationToken.swift in Sources */,
 				779EC563D3CAA2B2E142615D /* Onboarding.swift in Sources */,
+				72D3004946F2413AB73AA7D5 /* OnboardingArt.swift in Sources */,
+				E7EB3E0AB898FF86EE012D68 /* OnboardingViews.swift in Sources */,
 				3FE763914D092B338A1CE754 /* PanelHosting.swift in Sources */,
 				16452972372A551CEA02839D /* Permissions.swift in Sources */,
 				E8F2A68038383640AD5C79E8 /* ScreenshotAnnotation.swift in Sources */,
@@ -297,7 +305,7 @@
 				CODE_SIGN_IDENTITY = "Developer ID Application";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = Q9MD524YL5;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = Config/Info.plist;
@@ -306,7 +314,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.0.1;
+				MARKETING_VERSION = 1.0.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.marcusfei.InspectShooter;
 				PRODUCT_NAME = CaptureCat;
 				SDKROOT = macosx;
@@ -439,7 +447,7 @@
 				CODE_SIGN_IDENTITY = "Developer ID Application";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = Q9MD524YL5;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = Config/Info.plist;
@@ -448,7 +456,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.0.1;
+				MARKETING_VERSION = 1.0.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.marcusfei.InspectShooter;
 				PRODUCT_NAME = CaptureCat;
 				SDKROOT = macosx;

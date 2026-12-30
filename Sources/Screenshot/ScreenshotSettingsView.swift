@@ -13,13 +13,24 @@ struct ScreenshotSettingsView: View {
                 Toggle("Show in Dock", isOn: $core.showsDockIcon)
                     .toggleStyle(.switch)
                     .controlSize(.small)
+                Picker("Notifications", selection: $core.notificationStyle) {
+                    ForEach(NotificationStyle.allCases) { Text($0.title).tag($0) }
+                }
+                LabeledContent("Onboarding") {
+                    Button("Replay Onboarding") { core.onboarding.replay() }
+                }
             } header: {
                 Text("General")
             } footer: {
-                if !core.showsMenuBarIcon && !core.showsDockIcon {
-                    Text("With both off, open CaptureCat again from Launchpad or Spotlight to get back to Settings.")
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                    if !core.showsMenuBarIcon && !core.showsDockIcon {
+                        Text("With both off, open CaptureCat again from Launchpad or Spotlight to get back to Settings.")
+                    }
+                    if !core.showsMenuBarIcon && core.notificationStyle == .menuBar {
+                        Text("Notifications appear as toasts while CaptureCat is hidden from the menu bar.")
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             Section("Shortcut") { ShortcutRecorder() }
             Section("Capture") {

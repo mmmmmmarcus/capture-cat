@@ -18,6 +18,22 @@ struct Integration {
             }
         }
         print("PASS  OCR feedback aligns with the thumbnail baseline on offset displays")
+        let status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        let feedback = Feedback()
+        feedback.statusItem = status
+        feedback.show(title: "Screenshot Copied", short: "Copied", symbol: "checkmark.circle")
+        precondition(status.button?.title == "Copied" && status.length == NSStatusItem.variableLength)
+        try? await Task.sleep(for: .seconds(1))
+        feedback.show(title: "Captured", symbol: "checkmark.circle")
+        try? await Task.sleep(for: .seconds(1))
+        precondition(status.button?.title == "Captured", "an earlier message's timer cleared a newer one")
+        try? await Task.sleep(for: .seconds(1))
+        precondition(status.button?.title == "" && status.length == NSStatusItem.squareLength)
+        feedback.show(title: "Captured", symbol: "checkmark.circle")
+        feedback.statusItem = nil
+        precondition(status.button?.title == "" && status.length == NSStatusItem.squareLength)
+        NSStatusBar.system.removeStatusItem(status)
+        print("PASS  menu bar messages replace each other, expire and clear when the style changes")
         let suite = "CaptureCat.tests." + UUID().uuidString
         let defaults = UserDefaults(suiteName: suite)!
         let board = NSPasteboard.withUniqueName()
@@ -68,7 +84,7 @@ struct Integration {
         keys.unregister(id: "fixture")
         precondition(!keys.claims(key))
         print("PASS  preferences, TIFF round trip, shortcut coding and Carbon registration")
-        precondition(Onboarding.launchStep(completed: false, started: false, permissionsGranted: false) == .welcome)
+        precondition(Onboarding.launchStep(completed: false, started: false, permissionsGranted: false) == .intro)
         precondition(Onboarding.launchStep(completed: false, started: true, permissionsGranted: false) == .permissions)
         precondition(Onboarding.launchStep(completed: false, started: true, permissionsGranted: true) == .shortcut)
         precondition(Onboarding.launchStep(completed: false, started: false, permissionsGranted: true) == nil)

@@ -5,7 +5,7 @@ description: Build and install CaptureCat locally or prepare, commit, push, nota
 
 # CaptureCat release
 
-Work from the CaptureCat repo root. Set `S=.codex/skills/capture-cat-release/scripts`. Honor explicit limits. An install request ends after local verification. Preparation ends before push or publication. An audit is read-only. A full release includes the release commit, push, tag, GitHub Release, live appcast and download checks.
+Work from the CaptureCat repo root. Set `S=.codex/skills/capture-cat-release/scripts`. Honor explicit limits. An install request ends after local verification. Preparation ends before push or publication. An audit is read-only. A full release includes the release commit, push, tag, GitHub Release, live appcast and download checks, and ends by replacing the local /Applications/CaptureCat.app with the released build.
 
 ## Inspect and prepare
 
@@ -50,4 +50,8 @@ CaptureCat supports Apple silicon only. Before notarization, run `bash "$S/sign-
 python3 "$S/audit-feed.py" "$APP" "$FEED_FILE" "$DMG_FILE" "$ASSET_URL"
 ```
 
-Verify tag SHA, latest stable status, exact notes and live assets. Test Check for Updates from a prior compatible installation in isolation when available. Distinguish feed validation from an actual upgrade. On failure identify the last verified step and resume safely. Report version/build, commit, tag, release and feed links, checksum, notarization and remaining gaps.
+Verify tag SHA, latest stable status, exact notes and live assets. Test Check for Updates from a prior compatible installation in isolation when available. Distinguish feed validation from an actual upgrade. On failure identify the last verified step and resume safely.
+
+6. Finish every full release by installing the exact stapled app that went into the DMG over /Applications/CaptureCat.app, following the local installation steps under Build and install. Do this without asking. Skip it only when the user says so. If the session cannot launch apps, complete the replacement and give the user the exact open command.
+
+Report version/build, commit, tag, release and feed links, checksum, notarization, the locally installed version and remaining gaps.

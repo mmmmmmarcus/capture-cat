@@ -73,6 +73,7 @@ extension AppCore {
             screenshot.cancel()
             return
         }
+        if onboarding.interceptsShortcut() { return }
         AppLog.info("screenshot", "Capture request reached AppCore.")
         // Asking here, before the selection opens, keeps macOS's own prompts from landing mid-capture.
         guard onboarding.readyToCapture() else {
@@ -86,15 +87,20 @@ extension AppCore {
             preferences?.orderOut(nil)
             hud.hide()
         }
+        onboarding.captureBegan()
         screenshot.begin { [weak self] result in
             guard let self else { return }
+            onboarding.captureEnded()
             switch result {
             case .copied:
                 onboarding.captureSucceeded()
                 showScreenshotPreview(from: screenshot.lastCaptureRect)
+                // The thumbnail already confirms the capture on screen, so only the menu bar adds words.
+                if hud.statusItem != nil { hud.show(title: "Captured", symbol: "checkmark.circle") }
             case .textCopied(let anchor):
                 hud.show(title: "Text Copied", symbol: "text.viewfinder", bottomCenter: anchor)
             case .colorCopied(let hex):
+                onboarding.colorCopied(hex)
                 hud.show(title: "Copied \(hex)", symbol: "eyedropper")
             case .noTextFound(let anchor):
                 hud.show(title: "No Text Found", symbol: "text.viewfinder", isNoOp: true, bottomCenter: anchor)
