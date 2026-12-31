@@ -32,10 +32,12 @@ final class AppCore: NSObject, NSApplicationDelegate, NSMenuDelegate, Observable
             routeNotifications()
         }
     }
-    @Published var notificationStyle = NotificationStyle.toast {
+    @Published var notificationStyle = NotificationStyle.menuBar {
         didSet {
-            UserDefaults.standard.set(notificationStyle.rawValue, forKey: Self.notificationStyleKey)
             routeNotifications()
+            // Loading the default at launch must not record it as the user's choice.
+            guard notificationStyle != oldValue else { return }
+            UserDefaults.standard.set(notificationStyle.rawValue, forKey: Self.notificationStyleKey)
         }
     }
     @Published var showsDockIcon = false {
@@ -53,7 +55,9 @@ final class AppCore: NSObject, NSApplicationDelegate, NSMenuDelegate, Observable
     }
     static let menuBarKey = "shows-menu-bar-icon"
     static let dockKey = "shows-dock-icon"
-    static let notificationStyleKey = "notification-style"
+    /// 1.0.2 saved its toast default under "notification-style" on every launch, chosen or not, so
+    /// that key cannot tell who picked it.
+    static let notificationStyleKey = "feedback-style"
 
     static func main() {
         let app = NSApplication.shared
@@ -101,7 +105,7 @@ final class AppCore: NSObject, NSApplicationDelegate, NSMenuDelegate, Observable
         status.menu = menu
         status.isVisible = showsMenuBarIcon
         notificationStyle = defaults.string(forKey: Self.notificationStyleKey)
-            .flatMap(NotificationStyle.init(rawValue:)) ?? .toast
+            .flatMap(NotificationStyle.init(rawValue:)) ?? .menuBar
         screenshot.ownElements = { [onboarding] in onboarding.elements(at: $0) }
         screenshot.extraChromeWindowIDs = { [onboarding] in onboarding.chromeWindowIDs }
         screenshot.onInspectMeasured = { [onboarding] in onboarding.inspectMeasured() }
@@ -224,7 +228,7 @@ struct ShortcutRecorder: View {
 }
 
 enum NotificationStyle: String, CaseIterable, Identifiable {
-    case toast, menuBar
+    case menuBar, toast
     var id: Self { self }
     var title: String {
         switch self {

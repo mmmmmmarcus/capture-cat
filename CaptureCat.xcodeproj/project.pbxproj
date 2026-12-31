@@ -170,7 +170,7 @@
 			path = Sources;
 			sourceTree = "<group>";
 		};
-		"TEMP_501F9C0F-2BC9-4D8A-AE79-28F65726BB89" /* .claude */ = {
+		"TEMP_E0148455-B64C-4819-9BC8-0BBD4656F33A" /* .claude */ = {
 			isa = PBXGroup;
 			children = (
 			);
@@ -305,7 +305,7 @@
 				CODE_SIGN_IDENTITY = "Developer ID Application";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = Q9MD524YL5;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = Config/Info.plist;
@@ -314,7 +314,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.0.2;
+				MARKETING_VERSION = 1.0.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.marcusfei.InspectShooter;
 				PRODUCT_NAME = CaptureCat;
 				SDKROOT = macosx;
@@ -447,7 +447,7 @@
 				CODE_SIGN_IDENTITY = "Developer ID Application";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = Q9MD524YL5;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = Config/Info.plist;
@@ -456,7 +456,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.0.2;
+				MARKETING_VERSION = 1.0.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.marcusfei.InspectShooter;
 				PRODUCT_NAME = CaptureCat;
 				SDKROOT = macosx;
